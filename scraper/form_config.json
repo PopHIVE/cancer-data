@@ -342,6 +342,50 @@
         "Cancer site is CDC's site recode of the ICD-10 underlying cause of death, so no ICD finder",
         "is used -- cause_axes is empty and sites come from the Cancer Sites group-by."
       ]
+    },
+
+    "uscs_mortality_2018_2024": {
+      "description": "United States Cancer Statistics, 2018-2024 Mortality, Single Race (NVSS via USCS)",
+      "base_url": "https://wonder.cdc.gov/cancermort-v2024_SR.html",
+      "dataset_code": "D211",
+      "agree_xpath": "//input[@id='TO_title']",
+      "year_range": [2018, 2024],
+      "year_selector": "SD211.V1",
+      "state_selector": "V_D211.V2",
+      "groupby_options": {
+        "State":           "D211.V2",
+        "Year":            "D211.V1",
+        "Sex":             "D211.V9",
+        "Race":            "D211.V4",
+        "Hispanic Origin": "D211.V6",
+        "Cancer Sites":    "D211.V8"
+      },
+      "age_groupings": {
+        "five_year": "D211.V5"
+      },
+      "filter_selectors": {
+        "Age": "SD211.V5",
+        "Race": "SD211.V4",
+        "Hispanic Origin": "SD211.V6"
+      },
+      "measures": ["CM_30", "CM_31", "CM_33", "CM_40", "CM_41", "CM_43"],
+      "cause_axes": {},
+      "footer": {
+        "year_key": "Year",
+        "state_key": "State",
+        "geo_labels": {"state": "State"},
+        "filter_keys": {"Age": "Age Group", "Hispanic Origin": "Ethnicity"}
+      },
+      "_notes": [
+        "The 2024 release of uscs_mortality_2018_2023 (D207): same form, variable numbering and",
+        "measure ids under database code D211. Codes read from the live form on 2026-12-01.",
+        "Race (V4) is Single Race: AIAN (1002-5), Asian (A), Black (2054-5), NHOPI, White (2106-3),",
+        "More than one race (M), Not Available (999). There is no combined Asian or Pacific",
+        "Islander value; mortality_scraper.py filters Race to A + NHOPI to get one.",
+        "Age Group (V5) is five-year, <1 to 85+, the same values as the incidence form.",
+        "Cancer Sites (V8) has 83 nodes; a Leading Cancer Sites variable (V10) exists but is not used.",
+        "The count column is Deaths."
+      ]
     }
 
   }

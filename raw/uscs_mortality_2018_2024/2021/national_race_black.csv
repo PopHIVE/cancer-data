@@ -1,0 +1,133 @@
+"Notes","Cancer Sites","Cancer Sites Code",Deaths,Population,Age-Adjusted Rate,Age-Adjusted Rate Lower 95% Confidence Interval,Age-Adjusted Rate Upper 95% Confidence Interval,Age-Adjusted Rate Standard Error,Crude Rate,Crude Rate Lower 95% Confidence Interval,Crude Rate Upper 95% Confidence Interval,Crude Rate Standard Error
+,"All Cancer Sites Combined","0",70950,45103997,162.9,161.7,164.2,0.6,157.3,156.1,158.5,0.6
+,"Oral Cavity and Pharynx","20010-20100",1110,45103997,2.4,2.3,2.6,0.1,2.5,2.3,2.6,0.1
+,"Lip","20010",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Tongue","20020",192,45103997,0.4,0.4,0.5,0.0,0.4,0.4,0.5,0.0
+,"Salivary Gland","20030",98,45103997,0.2,0.2,0.3,0.0,0.2,0.2,0.3,0.0
+,"Floor of Mouth","20040",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Gum and Other Mouth","20050",140,45103997,0.3,0.3,0.4,0.0,0.3,0.3,0.4,0.0
+,"Nasopharynx","20060",93,45103997,0.2,0.2,0.2,0.0,0.2,0.2,0.3,0.0
+,"Tonsil","20070",101,45103997,0.2,0.2,0.3,0.0,0.2,0.2,0.3,0.0
+,"Oropharynx","20080",192,45103997,0.4,0.3,0.5,0.0,0.4,0.4,0.5,0.0
+,"Hypopharynx","20090",59,45103997,0.1,0.1,0.2,0.0,0.1,0.1,0.2,0.0
+,"Other Oral Cavity and Pharynx","20100",220,45103997,0.5,0.4,0.6,0.0,0.5,0.4,0.6,0.0
+,"Digestive System","21010-21130",21008,45103997,47.5,46.8,48.2,0.3,46.6,45.9,47.2,0.3
+,"Esophagus","21010",1176,45103997,2.5,2.4,2.7,0.1,2.6,2.5,2.8,0.1
+,"Stomach","21020",1888,45103997,4.4,4.2,4.6,0.1,4.2,4.0,4.4,0.1
+,"Small Intestine","21030",267,45103997,0.6,0.6,0.7,0.0,0.6,0.5,0.7,0.0
+,"Colon and Rectum","21041-21052",7102,45103997,16.4,16.0,16.8,0.2,15.7,15.4,16.1,0.2
+,"Colon excluding Rectum","21041-21049",5676,45103997,13.1,12.8,13.5,0.2,12.6,12.3,12.9,0.2
+,"Rectum and Rectosigmoid Junction","21051-21052",1426,45103997,3.3,3.1,3.4,0.1,3.2,3.0,3.3,0.1
+,"Anus, Anal Canal and Anorectum","21060",176,45103997,0.4,0.3,0.5,0.0,0.4,0.3,0.5,0.0
+,"Liver and Intrahepatic Bile Duct","21071-21072",3558,45103997,7.5,7.2,7.8,0.1,7.9,7.6,8.2,0.1
+,"Liver","21071",2657,45103997,5.5,5.3,5.7,0.1,5.9,5.7,6.1,0.1
+,"Intrahepatic Bile Duct","21072",901,45103997,2.0,1.9,2.1,0.1,2.0,1.9,2.1,0.1
+,"Gallbladder","21080",340,45103997,0.8,0.7,0.9,0.0,0.8,0.7,0.8,0.0
+,"Other Biliary","21090",211,45103997,0.5,0.4,0.6,0.0,0.5,0.4,0.5,0.0
+,"Pancreas","21100",5918,45103997,13.5,13.1,13.8,0.2,13.1,12.8,13.5,0.2
+,"Retroperitoneum","21110",29,45103997,0.1,0.0,0.1,0.0,0.1,0.0,0.1,0.0
+,"Peritoneum, Omentum and Mesentery","21120",77,45103997,0.2,0.1,0.2,0.0,0.2,0.1,0.2,0.0
+,"Other Digestive Organs","21130",266,45103997,0.6,0.5,0.7,0.0,0.6,0.5,0.7,0.0
+,"Respiratory System","22010-22060",15113,45103997,34.0,33.4,34.6,0.3,33.5,33.0,34.0,0.3
+,"Nose, Nasal Cavity and Middle Ear","22010",66,45103997,0.2,0.1,0.2,0.0,0.1,0.1,0.2,0.0
+,"Larynx","22020",621,45103997,1.3,1.2,1.4,0.1,1.4,1.3,1.5,0.1
+,"Lung and Bronchus","22030",14379,45103997,32.4,31.9,33.0,0.3,31.9,31.4,32.4,0.3
+,"Pleura","22050",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Trachea, Mediastinum and Other Respiratory Organs","22060",46,45103997,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Bones and Joints","23000",211,45103997,0.5,0.4,0.6,0.0,0.5,0.4,0.5,0.0
+,"Soft Tissue including Heart","24000",727,45103997,1.6,1.5,1.7,0.1,1.6,1.5,1.7,0.1
+,"Skin excluding Basal and Squamous","25010-25020",335,45103997,0.8,0.7,0.9,0.0,0.7,0.7,0.8,0.0
+,"Melanoma of the Skin","25010",132,45103997,0.3,0.3,0.4,0.0,0.3,0.2,0.3,0.0
+,"Other Non-Epithelial Skin","25020",203,45103997,0.4,0.4,0.5,0.0,0.5,0.4,0.5,0.0
+,"Male and Female Breast","26000",6419,45103997,14.8,14.5,15.2,0.2,14.2,13.9,14.6,0.2
+,"Female Breast","26000-Female",6334,23413542,25.5,24.8,26.1,0.3,27.1,26.4,27.7,0.3
+,"Male Breast","26000-Male",85,21690455,0.5,0.4,0.6,0.1,0.4,0.3,0.5,0.0
+,"Female Genital System","27010-27070",4939,23413542,19.1,18.5,19.6,0.3,21.1,20.5,21.7,0.3
+,"Cervix Uteri","27010",777,23413542,3.2,2.9,3.4,0.1,3.3,3.1,3.6,0.1
+,"Corpus Uteri","27020",1400,23413542,5.3,5.0,5.6,0.1,6.0,5.7,6.3,0.2
+,"Uterus, NOS","27030",1130,23413542,4.2,4.0,4.5,0.1,4.8,4.5,5.1,0.1
+,"Ovary","27040",1365,23413542,5.4,5.1,5.7,0.1,5.8,5.5,6.1,0.2
+,"Vagina","27050",53,23413542,0.2,0.2,0.3,0.0,0.2,0.2,0.3,0.0
+,"Vulva","27060",96,23413542,0.4,0.3,0.5,0.0,0.4,0.3,0.5,0.0
+,"Other Female Genital Organs","27070",118,23413542,0.4,0.4,0.5,0.0,0.5,0.4,0.6,0.0
+,"Male Genital System","28010-28040",5443,21690455,35.4,34.4,36.5,0.5,25.1,24.4,25.8,0.3
+,"Prostate","28010",5355,21690455,35.0,34.0,36.0,0.5,24.7,24.0,25.4,0.3
+,"Testis","28020",34,21690455,0.2,0.1,0.2,0.0,0.2,0.1,0.2,0.0
+,"Penis","28030",42,21690455,0.2,0.2,0.3,0.0,0.2,0.1,0.3,0.0
+,"Other Male Genital Organs","28040",Suppressed,21690455,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Urinary System","29010-29040",2679,45103997,6.5,6.2,6.7,0.1,5.9,5.7,6.2,0.1
+,"Urinary Bladder","29010",1289,45103997,3.2,3.1,3.4,0.1,2.9,2.7,3.0,0.1
+,"Kidney and Renal Pelvis","29020",1310,45103997,3.0,2.9,3.2,0.1,2.9,2.7,3.1,0.1
+,"Ureter","29030",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Other Urinary Organs","29040",67,45103997,0.2,0.1,0.2,0.0,0.1,0.1,0.2,0.0
+,"Eye and Orbit","30000",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Brain and Other Nervous System","31010-31040",1167,45103997,2.6,2.5,2.8,0.1,2.6,2.4,2.7,0.1
+,"Endocrine System","32010-32020",366,45103997,0.8,0.8,0.9,0.0,0.8,0.7,0.9,0.0
+,"Thyroid","32010",207,45103997,0.5,0.4,0.6,0.0,0.5,0.4,0.5,0.0
+,"Other Endocrine including Thymus","32020",159,45103997,0.4,0.3,0.4,0.0,0.4,0.3,0.4,0.0
+,"Lymphomas","33011-33042",1633,45103997,3.9,3.7,4.0,0.1,3.6,3.4,3.8,0.1
+,"Hodgkin Lymphoma","33011-33012",127,45103997,0.3,0.2,0.3,0.0,0.3,0.2,0.3,0.0
+,"Non-Hodgkin Lymphoma","33041-33042",1506,45103997,3.6,3.4,3.8,0.1,3.3,3.2,3.5,0.1
+,"Myeloma","34000",2375,45103997,5.8,5.5,6.0,0.1,5.3,5.1,5.5,0.1
+,"Leukemias","35011-35043",2034,45103997,4.8,4.6,5.0,0.1,4.5,4.3,4.7,0.1
+,"Acute Lymphocytic Leukemia","35011",129,45103997,0.3,0.2,0.3,0.0,0.3,0.2,0.3,0.0
+,"Chronic Lymphocytic Leukemia","35012",324,45103997,0.8,0.7,0.9,0.0,0.7,0.6,0.8,0.0
+,"Acute Myeloid Leukemia","35021",934,45103997,2.2,2.0,2.3,0.1,2.1,1.9,2.2,0.1
+,"Chronic Myeloid Leukemia","35022",105,45103997,0.2,0.2,0.3,0.0,0.2,0.2,0.3,0.0
+,"Other Leukemias","35041-35043",542,45103997,1.3,1.2,1.4,0.1,1.2,1.1,1.3,0.1
+,"Other Lymphocytic Leukemia","35013",37,45103997,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Acute Monocytic Leukemia","35031",Suppressed,45103997,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Other Acute Leukemia","35041",80,45103997,0.2,0.1,0.2,0.0,0.2,0.1,0.2,0.0
+,"Aleukemic, Subleukemic and NOS","35043",350,45103997,0.8,0.7,0.9,0.0,0.8,0.7,0.9,0.0
+,"Other Myeloid/Monocytic Leukemia","35023",73,45103997,0.2,0.1,0.2,0.0,0.2,0.1,0.2,0.0
+,"Mesothelioma","36010",102,45103997,0.2,0.2,0.3,0.0,0.2,0.2,0.3,0.0
+,"Miscellaneous","37000",5277,45103997,12.2,11.9,12.6,0.2,11.7,11.4,12.0,0.2
+"---"
+"Dataset: United States Cancer Statistics, 2018-2024 Mortality Single race"
+"Query Parameters:"
+"Race: Black or African American"
+"Year: 2021"
+"Group By: Cancer Sites"
+"Show Totals: Disabled"
+"Show Zero Values: True"
+"Show Suppressed: True"
+"Calculate Rates Per: 100,000"
+"Standard Population: 2000 U.S. Std. Million"
+"---"
+"Help: See http://wonder.cdc.gov/wonder/help/cancermort-v2024.html for more information."
+"---"
+"Query Date: Dec 2, 2026 3:12:02 PM"
+"---"
+"Suggested Citation: United States Cancer Statistics - Mortality: 2018 - 2024, WONDER Online Database. United States Department"
+"of Health and Human Services, Centers for Disease Control and Prevention; 2026. Accessed at"
+"http://wonder.cdc.gov/cancermort-v2024_SR.html on Dec 2, 2026 3:12:02 PM"
+"---"
+Caveats:
+"1. 'Suppressed' is displayed for data values when they must not be provided in order to protect personal privacy. Data is"
+"suppressed if fewer than 16 cases are reported in any one line of the results table. Data for the ""Asian / Pacific Islander"""
+"and ""American Indian or Alaska Native"" race categories are suppressed at the Metropolitan Statistical Area level for"
+"populations less than 50,000 persons. More information: http://wonder.cdc.gov/wonder/help/cancermort-v2024.html#Suppressed."
+"2. 'Not Applicable' is displayed for all data values when sex-specific cancers are combined with the wrong sex. More"
+"information: http://wonder.cdc.gov/wonder/help/cancermort-v2024.html#Genital Cancers List."
+"3. The ""Show Totals"" checkbox is disabled when data are grouped by Cancer Sites or by Childhood Cancer, because aggregate"
+"values are displayed in the table. Also be aware that charts and maps containing both aggregate and detail data could be"
+"misleading."
+"4. About rate comparisons: <ul><li> For consistency with the data on cancer incidence, the cancer sites in mortality data were"
+"grouped according to the revised SEER recodes dated March 1, 2018 (see SEER Cause of Death Recodes:"
+"http://seer.cancer.gov/codrecode/.). Because NCHS uses different groupings for some sites, the death rates in this report may"
+"differ slightly from those published by NCHS. In addition, under the ICD, there can be differences in mortality and incidence"
+"coding. For example, there are several codes for mesothelioma in ICD-10 (depending on the primary site). However in ICD-O-3, one"
+"code captures all of the primary sites that mesothelioma affects. Note that this dataset is based on underlying cause of death."
+"Kaposi Sarcoma deaths included in this dataset are only those deaths with underlying cause of death attributed to Kaposi"
+"Sarcoma, and do not include deaths where the condition was a contributing cause of death, or subsequent to another underlying"
+"condition. </li><li> The population used to age-adjust the rates in this report is the 2000 U.S. standard population, which is"
+"in accordance with a 1998 recommendation of the US. Department of Health and Human Services. The 2000 U.S. standard population"
+"is based on the proportion of the 2000 population in specific age groups (younger than 1 year, 1-4 years, 5-9 years, 10-14"
+"years, 15-19 years, . . . 85 years or older); the proportions of the 2000 population in these age groups serve as weights for"
+"calculating age-adjusted incidence and death rates. NCHS, however, uses a different set of age groups in its age adjustment of"
+"death rates, and thus the cancer death rates in this report may differ slightly from those published by NCHS. </li><li> Deaths"
+"of persons of unknown age are not included in this data set. Death rates may differ slightly from other reports where deaths of"
+"persons of unknown age are included. </li></ul>"
+"5. Because the vast majority of Kaposi sarcoma (KS) cases have developed in association with human immunodeficiency virus (HIV)"
+"infection and acquired immunodeficiency syndrome (AIDS), HIV/AIDS is listed as the underlying cause of death. Therefore, KS"
+"death counts have been moved to the Miscellaneous category."

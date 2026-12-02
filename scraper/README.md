@@ -10,11 +10,14 @@ year x geography level x breakdown, and downloads each result CSV.
 - `cdc_wonder_puller.py`: the generic puller, copied from
   [PopHIVE/wonder-scraper](https://github.com/PopHIVE/wonder-scraper) and
   extended for the cancer forms (see "Changes from upstream" below).
+- `mortality_scraper.py`: the cancer mortality pull, USCS Mortality
+  2018-2024 Single Race (D211, `cancermort-v2024_SR`), into
+  `raw/uscs_mortality_2018_2024/<year>/`. Same breakdowns as the incidence
+  pull; see "Mortality" below for the differences.
 - `form_config.json`: WONDER's internal variable codes per database. The
-  pull uses `uscs_incidence_1999_2022` (D205). The USCS mortality entry
-  (`uscs_mortality_2018_2023`, D207) is kept for reference but is not
-  pulled: its codes were read and smoke-tested on 2026-11-16 (one full year
-  went through end to end).
+  pulls use `uscs_incidence_1999_2022` (D205) and `uscs_mortality_2018_2024`
+  (D211). The previous mortality release (`uscs_mortality_2018_2023`, D207)
+  is kept for reference only.
 - `requirements.txt`: pinned dependencies, including the exact commit of the
   govex `cdc_wonder` package.
 
@@ -120,6 +123,30 @@ apart from that query-date line.
 - **Cancer site.** Grouping by Cancer Sites returns every node of the USCS
   site-recode hierarchy (105 nodes on incidence). Parent and child
   sites both appear, so never sum across sites.
+
+## Mortality
+
+`mortality_scraper.py` pulls the same breakdowns as the incidence pull, 21
+queries per year x 7 years (2018-2024, ~3 hours):
+
+| file | breakdown |
+| --- | --- |
+| `national_total.csv`, `state_total.csv` | all demographics |
+| `{national,state}_age_{0to19,20to49,50plus}.csv` | one age band each |
+| `{national,state}_gender.csv` | sex |
+| `{national,state}_race_{aian,api,black,white}.csv` | one race each, no Race column |
+| `national_ethnicity.csv`, `state_ethnicity_{hispanic,nonhispanic}.csv` | Hispanic origin |
+
+- **Race.** The mortality form is single race (AIAN, Asian, Black, NHOPI,
+  White, More than one race, Not Available) with no combined Asian or Pacific
+  Islander value. To match the incidence categories, every race is its own
+  query filtered to that race, at both levels, and `api` is filtered to Asian
+  + NHOPI together so WONDER computes its rates, CIs and suppression. The
+  files are not grouped by Race; the category is in the file name.
+- **Ethnicity.** `national_ethnicity.csv` keeps the `Unknown or Missing` row,
+  which is not zero for deaths (~0.25% of cancer deaths), unlike incidence.
+- **Columns.** `State` / `State Code` (incidence: `States` / `States Code`)
+  and `Deaths` (incidence: `Count`).
 
 ## Changes from upstream `cdc_wonder_puller.py`
 
