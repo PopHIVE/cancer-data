@@ -1,0 +1,2072 @@
+---
+title: "Cancer Incidence and Mortality, United States"
+format:
+  html:
+    embed-resources: true
+    page-layout: full
+    toc: false
+    grid:
+      body-width: 1500px
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+# Interactive version of cancer_trends.Rmd, built like the Youth Well-being
+# dashboard pages (Youth_Wellbeing_Injury.qmd): R prepares compact JSON, and a
+# small vanilla-JS library (window.CAN, adapted from that page's window.INJ)
+# draws Plotly charts and HTML bars from it.
+#
+# Inputs
+#   - CDC WONDER / U.S. Cancer Statistics incidence, this repo's
+#     standard/data_state.csv.gz (ingest.R)
+#   - CDC WONDER / U.S. Cancer Statistics mortality, this repo's
+#     standard/data_state_mortality.csv.gz (ingest.R)
+#   - comparison/seer_incidence.csv              (comparison/fetch_seer.R)
+#   - comparison/epic_research_cancer_rates.csv  (comparison/scrape_epic_research.R)
+#   - State Cancer Profiles county incidence and state screening / risk
+#     factors: read from this repo's ../state-cancer-profiles folder (run
+#     from wonder/), otherwise downloaded from
+#     https://github.com/PopHIVE/state-cancer-profiles
+#   - counties_2023.json, county outlines (make_county_shapes.R)
+#   - resources/all_fips.csv.gz, FIPS codes and names (copied from PopHIVE/Ingest)
+# Re-run the two comparison scripts to refresh those files.
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(jsonlite)
+})
+
+WONDER_FILE <- "standard/data_state.csv.gz"
+MORT_FILE <- "standard/data_state_mortality.csv.gz"
+CMP <- "comparison"
+
+SCP_LOCAL <- "../state-cancer-profiles"
+SCP_URL <- "https://raw.githubusercontent.com/PopHIVE/state-cancer-profiles/main"
+scp_file <- function(f) {
+  loc <- file.path(SCP_LOCAL, f)
+  if (file.exists(loc)) return(loc)
+  tmp <- file.path(tempdir(), basename(f))
+  if (!file.exists(tmp)) download.file(paste(SCP_URL, f, sep = "/"), tmp, mode = "wb", quiet = TRUE)
+  tmp
+}
+
+# ---------------------------------------------------------------------------
+# JSON helpers (from the Youth Well-being pages' _dashboard_utils.R and
+# Youth_Wellbeing_Injury.qmd)
+# ---------------------------------------------------------------------------
+rnd <- function(x, digits = 2) ifelse(is.na(x), NA, round(as.numeric(x), digits))
+
+# auto_unbox would turn length-1 vectors into scalars; keep these keys arrays.
+force_arrays <- function(x, keys = c("options", "seriesOrder", "times", "locs", "labels", "x", "y",
+                                     "values", "order", "siteOrder")) {
+  if (is.list(x)) {
+    nms <- names(x)
+    for (i in seq_along(x)) {
+      key <- if (!is.null(nms)) nms[i] else ""
+      val <- x[[i]]
+      if (nzchar(key) && key %in% keys && is.atomic(val) && !is.null(val) && !inherits(val, "AsIs")) {
+        x[[i]] <- I(val)
+      } else if (is.list(val)) {
+        x[[i]] <- force_arrays(val, keys)
+      }
+    }
+  }
+  x
+}
+emit_json <- function(name, obj) {
+  json <- jsonlite::toJSON(force_arrays(obj), auto_unbox = TRUE, na = "null", digits = NA, null = "null")
+  cat(sprintf('<script>\nwindow.%s = %s;\n</script>\n', name, json))
+}
+
+# Compact payloads, decoded by CAN's unpack() in the browser:
+#   measures' z -> one comma-separated string per period ("" = no data)
+#   cfg$table (data frame) -> one array per column, text as levels + codes
+pack_z <- function(z) I(vapply(z, function(r) paste(ifelse(is.na(r), "", as.character(r)), collapse = ","), ""))
+to_cols <- function(df) {
+  df <- as.data.frame(df)
+  cols <- lapply(df, function(v) {
+    if (is.character(v) || is.factor(v)) {
+      v <- as.character(v); lv <- unique(v)
+      list(lv = I(lv), ix = I(match(v, lv) - 1L))
+    } else I(v)
+  })
+  list(n = nrow(df), cols = cols)
+}
+emit_can <- function(name, cfg) {
+  if (!is.null(cfg$measures)) {
+    cfg$measures <- lapply(cfg$measures, function(m) {
+      if (!is.null(m$z)) { m$zs <- pack_z(m$z); m$z <- NULL }
+      m$notes <- lapply(m$notes, function(n) {
+        n$zs <- pack_z(n$z); n$z <- NULL
+        if (!is.null(n$z2)) { n$zs2 <- pack_z(n$z2); n$z2 <- NULL }
+        n
+      })
+      m
+    })
+  }
+  if (is.data.frame(cfg$table)) cfg$table <- to_cols(cfg$table)
+  emit_json(name, cfg)
+}
+
+# One JS line per panel x dims x series: {p, d: {dim: value}, s, x, y, ...}.
+# `extra` (c(out_name = "column")) adds raw per-point arrays: lo/hi draw a
+# 95% CI band, other names feed the chart's noteFields hover lines.
+grid_lines <- function(df, panel_col, dim_cols, series_col, x_col, y_col, digits = 1, extra = NULL) {
+  if (!nrow(df)) return(list())
+  df <- as.data.frame(df)
+  key <- do.call(paste, c(df[c(panel_col, dim_cols, series_col)], sep = "\r"))
+  ord <- order(key, df[[x_col]])
+  df <- df[ord, , drop = FALSE]; key <- key[ord]
+  lapply(split(seq_len(nrow(df)), key), function(idx) {
+    s <- df[idx, , drop = FALSE]
+    out <- list(
+      p = s[[panel_col]][1],
+      d = lapply(as.list(s[1, dim_cols, drop = FALSE]), function(v) as.character(unname(v))),
+      s = s[[series_col]][1],
+      x = I(s[[x_col]]),
+      y = I(rnd(s[[y_col]], digits))
+    )
+    for (nm in names(extra)) out[[nm]] <- I(s[[extra[[nm]]]])
+    out
+  }) %>% unname()
+}
+
+# ---------------------------------------------------------------------------
+# Geography
+# ---------------------------------------------------------------------------
+all_fips <- vroom::vroom("resources/all_fips.csv.gz", show_col_types = FALSE,
+                         col_types = vroom::cols(.default = "c"))
+state_lookup <- all_fips %>% filter(nchar(geography) == 2, state != "US") %>% distinct(geography, .keep_all = TRUE)
+fips2name <- setNames(state_lookup$geography_name, state_lookup$geography)
+fips2abbr <- setNames(state_lookup$state, state_lookup$geography)
+geo_name <- function(f) ifelse(f == "00", "United States", unname(fips2name[f]))
+state_opts <- function(x) c("United States", sort(setdiff(unique(x[!is.na(x)]), "United States")))
+
+# ---------------------------------------------------------------------------
+# Cancer sites: CDC WONDER code -> label, with the matching SEER*Explorer site
+# and Epic Research cancer type where one exists. Non-overlapping sites from
+# the USCS site hierarchy (same set as cancer_trends.Rmd, plus cervix uteri,
+# which Epic Research tracks).
+# ---------------------------------------------------------------------------
+site_tbl <- tibble::tribble(
+  ~code,          ~site,                       ~seer, ~epic,         ~sex_specific,
+  "0",            "All invasive cancers",      "1",   "All cancers", FALSE,
+  "26000-Female", "Female breast",             "55",  "breast",      TRUE,
+  "28010",        "Prostate",                  "66",  "prostate",    TRUE,
+  "22030",        "Lung and bronchus",         "47",  "lung",        FALSE,
+  "21041-21052",  "Colon and rectum",          "20",  "colorectal",  FALSE,
+  "25010",        "Melanoma of the skin",      "53",  NA,            FALSE,
+  "29010",        "Urinary bladder",           "71",  NA,            FALSE,
+  "33041-33042",  "Non-Hodgkin lymphoma",      "86",  NA,            FALSE,
+  "29020",        "Kidney and renal pelvis",   "72",  NA,            FALSE,
+  "27020",        "Corpus uteri",              "58",  NA,            TRUE,
+  "21100",        "Pancreas",                  "40",  NA,            FALSE,
+  "35011-35043",  "Leukemias",                 "90",  NA,            FALSE,
+  "32010",        "Thyroid",                   "80",  NA,            FALSE,
+  "21071-21072",  "Liver and bile duct",       "35",  NA,            FALSE,
+  "20010-20100",  "Oral cavity and pharynx",   "3",   NA,            FALSE,
+  "27010",        "Cervix uteri",              "57",  "cervical",    TRUE
+)
+site_lab <- setNames(site_tbl$site, site_tbl$code)
+site_opts <- site_tbl$site
+ALL <- "All invasive cancers"
+
+age_lab <- c("Overall" = "All ages", "0-19" = "Ages 0-19", "20-49" = "Ages 20-49", "50+" = "Ages 50+")
+age_col <- c("All ages" = "#26323d", "Ages 0-19" = "#1baf7a", "Ages 20-49" = "#eb6834", "Ages 50+" = "#2a78d6")
+style_map <- function(cols, dash = "solid") lapply(cols, function(cl) list(color = cl, dash = dash))
+
+# ---------------------------------------------------------------------------
+# CDC WONDER (U.S. Cancer Statistics) incidence. Suppressed cells (fewer than
+# 16 cases, plus secondary suppression) have no rate and are dropped, which
+# leaves gaps in some lines.
+# ---------------------------------------------------------------------------
+wonder <- vroom::vroom(
+  WONDER_FILE, show_col_types = FALSE,
+  col_types = vroom::cols(geography = "c", cancer_site_code = "c", cancer_site = "c", age = "c",
+                          sex = "c", race_ethnicity = "c", time = "D", .default = "d")
+)
+d <- wonder %>%
+  filter(cancer_site_code %in% site_tbl$code) %>%
+  transmute(
+    fips = geography, geography = geo_name(geography),
+    year = as.integer(format(time, "%Y")),
+    site = unname(site_lab[cancer_site_code]), age, sex, race = race_ethnicity,
+    cases = cancer_incidence_cases,
+    rate = rnd(cancer_incidence_age_adj_rate, 1),
+    lcl = rnd(cancer_incidence_age_adj_rate_lcl, 1),
+    ucl = rnd(cancer_incidence_age_adj_rate_ucl, 1)
+  ) %>%
+  filter(!is.na(geography), !is.na(rate))
+
+years <- sort(unique(d$year))
+first_year <- min(years); last_year <- max(years)
+
+# ---------------------------------------------------------------------------
+# CDC WONDER (U.S. Cancer Statistics) mortality, same layout and suppression
+# rules as incidence (deaths from the National Vital Statistics System).
+# ---------------------------------------------------------------------------
+mort <- vroom::vroom(
+  MORT_FILE, show_col_types = FALSE,
+  col_types = vroom::cols(geography = "c", cancer_site_code = "c", cancer_site = "c", age = "c",
+                          sex = "c", race_ethnicity = "c", time = "D", .default = "d")
+)
+dm <- mort %>%
+  filter(cancer_site_code %in% site_tbl$code) %>%
+  transmute(
+    fips = geography, geography = geo_name(geography),
+    year = as.integer(format(time, "%Y")),
+    site = unname(site_lab[cancer_site_code]), age, sex, race = race_ethnicity,
+    deaths = cancer_mortality_deaths,
+    rate = rnd(cancer_mortality_age_adj_rate, 1),
+    lcl = rnd(cancer_mortality_age_adj_rate_lcl, 1),
+    ucl = rnd(cancer_mortality_age_adj_rate_ucl, 1)
+  ) %>%
+  filter(!is.na(geography), !is.na(rate))
+m_years <- sort(unique(dm$year))
+m_first <- min(m_years); m_last <- max(m_years)
+
+geo_choices <- state_opts(c(d$geography, dm$geography))
+
+# Canonical state order for the beeswarm and map (states in the data only).
+st_fips <- sort(unique(d$fips[d$fips != "00"]))
+geo_state_canon <- tibble(loc = unname(fips2abbr[st_fips]), loc_label = unname(fips2name[st_fips])) %>% arrange(loc)
+
+build_measure_entry <- function(df, id, label, unit = "", decimals = 1, sub = "", tags = NULL) {
+  df <- df %>% filter(!is.na(loc), !is.na(t), !is.na(value))
+  times <- sort(unique(df$t))
+  z <- lapply(times, function(tt) {
+    s <- df[df$t == tt, ]
+    rnd(s$value[match(geo_state_canon$loc, s$loc)], decimals)
+  })
+  e <- list(id = id, label = label, level = "state", unit = unit, decimals = decimals, sub = sub,
+            times = I(times), z = z)
+  if (!is.null(tags)) e$tags <- tags
+  e
+}
+
+# Age x site, all sexes and races: the base for most charts.
+by_age <- d %>% filter(sex == "Overall", race == "Overall") %>% mutate(series = unname(age_lab[age]))
+pct_since_first <- function(df, base = first_year) {
+  df %>%
+    group_by(geography, site, age) %>%
+    filter(any(year == base)) %>%
+    mutate(chg = rnd(100 * (rate / rate[year == base] - 1), 1)) %>%
+    ungroup()
+}
+by_age_chg <- pct_since_first(by_age)
+mby_age <- dm %>% filter(sex == "Overall", race == "Overall") %>% mutate(series = unname(age_lab[age]))
+mby_age_chg <- pct_since_first(mby_age, m_first)
+```
+
+```{r inject-assets}
+#| include: false
+# plotly-geo.min.js (copied from the Youth Well-being folder): scatter and
+# choropleth traces only, ~1.2 MB instead of ~3.6 MB. Bars are plain HTML.
+# fonts_latin.css: Latin-subset Rubik / Source Serif 4, inlined.
+stopifnot(file.exists("plotly-geo.min.js"))
+if (!file.exists("fonts_latin.css")) writeLines("/* fonts unavailable: system fonts used */", "fonts_latin.css")
+```
+
+```{r inject-geo-canon}
+#| results: asis
+emit_json("PH_GEO_STATE", list(locs = I(geo_state_canon$loc), labels = I(geo_state_canon$loc_label)))
+```
+
+```{=html}
+<script>
+window.__phErrors = [];
+window.addEventListener('error', function (e) {
+  window.__phErrors.push((e.message || 'Unknown error') + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + ')');
+  var b = document.getElementById('__ph-error-banner');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = '__ph-error-banner';
+    b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#d03b3b;color:#fff;font-family:monospace;font-size:11px;padding:8px 12px;z-index:99999;max-height:220px;overflow:auto;white-space:pre-wrap;';
+    document.body.appendChild(b);
+  }
+  b.textContent = window.__phErrors.length + ' chart script error(s) on this page:\n' + window.__phErrors.join('\n');
+});
+// Charts in a hidden tab are drawn at the wrong width; redraw when shown.
+document.addEventListener('shown.bs.tab', function () { window.dispatchEvent(new Event('resize')); });
+</script>
+<script src="plotly-geo.min.js"></script>
+<link href="fonts_latin.css" rel="stylesheet">
+
+<style>
+:root {
+  --navy: #00356b; --navy-light: #bedeff; --accent: #4e98e4; --gray: #767676; --ink: #26323d;
+}
+body { font-family: 'Rubik', sans-serif; color: var(--ink); background-color: #ffffff; padding-top: 2.75rem; }
+h1, h2, h3, h4, .title, .subtitle { font-family: 'Source Serif 4', serif; color: var(--navy); font-weight: 600; }
+h3 { border-bottom: 2px solid var(--navy-light); padding-bottom: .3rem; margin-top: 2.5rem; }
+h4 { margin-top: 2.25rem; font-size: 1.35rem; }
+a { color: var(--navy); }
+a:hover { color: var(--accent); }
+.quarto-title-banner { background-color: var(--navy); }
+.quarto-title-banner .title { color: #ffffff !important; }
+.section-intro { font-size: .95rem; max-width: 52rem; }
+
+.pophive-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: var(--navy); padding: .7rem 1.5rem; display: flex; align-items: center;
+  justify-content: space-between; font-family: 'Rubik', sans-serif;
+}
+.pophive-nav a { color: #ffffff !important; text-decoration: none; font-size: .95rem; font-weight: 500; }
+.pophive-nav a:hover { color: var(--navy-light) !important; }
+.pophive-brand { font-family: 'Source Serif 4', serif !important; font-weight: 600 !important; font-size: 1.15rem !important; letter-spacing: .02em; }
+.pophive-nav-links { display: flex; gap: 1.75rem; }
+
+.panel-tabset > .nav-tabs { border-bottom: 2px solid var(--navy-light); margin-bottom: 1.25rem; flex-wrap: wrap; }
+.panel-tabset > .nav-tabs .nav-link {
+  font-family: 'Rubik', sans-serif; color: var(--navy); font-weight: 500; font-size: 1.05rem; border: none;
+  border-bottom: 3px solid transparent; background: transparent;
+}
+.panel-tabset > .nav-tabs .nav-link.active { color: var(--navy); border-bottom-color: var(--navy); font-weight: 600; }
+.panel-tabset > .nav-tabs .nav-link:hover { border-bottom-color: var(--navy-light); }
+
+.chart-info { margin: .5rem 0 2rem 0; }
+.chart-info summary {
+  display: inline-block; cursor: pointer; list-style: none; font-family: 'Rubik', sans-serif;
+  font-size: .85rem; font-weight: 500; color: var(--navy); background: #ffffff; border: 1px solid var(--navy);
+  border-radius: 999px; padding: .35rem .9rem; user-select: none;
+}
+.chart-info summary::-webkit-details-marker { display: none; }
+.chart-info summary::before { content: "\24D8 "; }
+.chart-info summary:hover { background: #eaf2fc; }
+.chart-info[open] summary { background: var(--navy); color: #ffffff; }
+.chart-info > p { margin: .75rem 0 0 0; font-size: .85rem; color: #444; max-width: 46rem; background: #f7f9fc; border-left: 3px solid var(--navy-light); padding: .6rem .9rem; }
+.chart-info .ci-sec { margin: .75rem 0 0 0; max-width: 46rem; font-size: .85rem; color: #444; background: #f7f9fc; border-left: 3px solid var(--navy-light); padding: .6rem .9rem; }
+.chart-info .ci-sec h4 { font-family: 'Rubik', sans-serif; font-size: .85rem; font-weight: 600; color: var(--navy); margin: 0 0 .4rem 0; }
+.chart-info .ci-sec dl { margin: 0; }
+.chart-info .ci-sec dt { font-weight: 600; color: var(--ink); margin-top: .45rem; }
+.chart-info .ci-sec dd { margin: .1rem 0 0 0; }
+.chart-info .ci-sec p { margin: 0 0 .5rem 0; }
+
+.ph-card { margin: 1.25rem 0 1rem; }
+.ph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; margin: .5rem 0 .75rem; font-family: 'Rubik', sans-serif; }
+.ph-control { font-size: .85rem; color: var(--navy); font-weight: 500; }
+.ph-control select {
+  font-family: 'Rubik', sans-serif; font-size: .85rem; color: var(--ink); border: 1px solid var(--navy-light);
+  border-radius: 6px; padding: .3rem .5rem; margin-left: .35rem;
+}
+.ph-toggle { display: inline-flex; border: 1px solid var(--navy); border-radius: 999px; overflow: hidden; margin-left: .35rem; vertical-align: middle; }
+.ph-toggle button { border: 0; background: #ffffff; color: var(--navy); font-family: 'Rubik', sans-serif; font-size: .8rem; font-weight: 500; padding: .3rem .85rem; cursor: pointer; }
+.ph-toggle button.active { background: var(--navy); color: #ffffff; }
+.data-note {
+  font-size: .85rem; color: #7a4a00; background: #fff7e8; border: 1px solid #f0d69a;
+  border-radius: 6px; padding: .6rem .9rem; max-width: 52rem; margin: .5rem 0 .75rem;
+}
+.ph-legend-toggle { display: flex; flex-wrap: wrap; gap: .35rem .6rem; margin: .5rem 0; font-family: 'Rubik', sans-serif; font-size: .8rem; }
+.ph-legend-item { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; padding: .15rem .55rem; border-radius: 5px; user-select: none; background: #f7f9fc; }
+.ph-legend-item .swatch { width: 1.4rem; height: 0; border-top-width: 3px; border-top-style: solid; }
+.ph-legend-item.off { opacity: .35; }
+.ph-legend-hint { font-size: .75rem; color: var(--gray); align-self: center; }
+.ph-slider-row { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 0; font-family: 'Rubik', sans-serif; font-size: .82rem; color: var(--navy); }
+.ph-slider-row input[type=range] { flex: 1; accent-color: var(--navy); max-width: 26rem; }
+.ph-period-label { min-width: 6.5rem; font-weight: 500; }
+.ph-inline-slider { width: 16rem; max-width: 60vw; vertical-align: middle; margin-left: .5rem; accent-color: var(--navy); }
+.ph-slider-val { display: inline-block; min-width: 4rem; margin-left: .5rem; font-weight: 600; color: var(--ink); }
+.ph-chart-title { font-family: 'Source Serif 4', serif; color: var(--navy); font-weight: 600; font-size: 1.1rem; margin: .5rem 0 0; }
+.ph-chart-sub { color: var(--gray); font-size: .82rem; margin: .15rem 0 .5rem; }
+.mh-grid { display: grid; gap: 1rem 1.75rem; }
+.mh-panel-title { font-family: 'Rubik', sans-serif; color: var(--navy); font-weight: 600; font-size: .92rem; margin: .25rem 0 0; }
+.mh-panel-sub { color: var(--gray); font-size: .76rem; margin: 0 0 .1rem; }
+@media (max-width: 900px) { .mh-grid, .ph-grid-n { grid-template-columns: 1fr !important; } }
+
+.ph-grid-n { display: grid; gap: .5rem 2rem; }
+.ph-bars { display: flex; flex-direction: column; gap: .45rem; margin-top: .5rem; }
+.ph-bar-row { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 3.5rem; align-items: center; gap: .6rem; }
+.ph-bar-label { font-family: 'Rubik', sans-serif; font-size: .82rem; line-height: 1.25; color: var(--ink); text-align: right; }
+.ph-bar-track { background: #eef2f8; border-radius: 3px; height: 1.05rem; overflow: hidden; }
+.ph-bar-fill { display: block; height: 100%; border-radius: 3px; }
+.ph-bar-row:hover .ph-bar-fill { filter: brightness(1.15); }
+.ph-bar-value { font-family: 'Rubik', sans-serif; font-size: .8rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+.ph-tooltip {
+  display: none; position: absolute; z-index: 10000; background: var(--navy); color: #fff; font-family: 'Rubik', sans-serif;
+  font-size: .78rem; line-height: 1.4; padding: .5rem .7rem; border-radius: 6px; max-width: 18rem; pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.src-table { border-collapse: collapse; font-size: .85rem; max-width: 72rem; margin: .5rem 0 1rem; }
+.src-table th, .src-table td { border-bottom: 1px solid #e3e8f0; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+.src-table th { color: var(--navy); font-weight: 600; background: #f7f9fc; }
+</style>
+
+<nav class="pophive-nav">
+  <a href="https://www.pophive.org/" class="pophive-brand">PopHIVE</a>
+  <div class="pophive-nav-links">
+    <a href="https://www.pophive.org/">Home</a>
+    <a href="https://www.pophive.org/about">About</a>
+  </div>
+</nav>
+
+<script>
+window.CAN = (function () {
+  "use strict";
+  var CAT = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3aa7','#e34948'];
+  var OVERALL = '#26323d';
+  var SEQ = [[0,'#cde2fb'],[0.16,'#9ec5f4'],[0.33,'#6da7ec'],[0.5,'#3987e5'],[0.66,'#256abf'],[0.83,'#184f95'],[1,'#0d366b']];
+  var FONT = { family: 'Rubik, sans-serif', color: '#00356b', size: 11 };
+  var PCFG = { displayModeBar: false, responsive: true };
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // Filter keys kept in step across every chart on the page.
+  var SYNC = ['geography'];
+
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function onReady(fn) { (function check() { if (window.Plotly) fn(); else setTimeout(check, 80); })(); }
+  function optVal(o) { return (typeof o === 'object') ? o.value : o; }
+  function optLab(o) { return (typeof o === 'object') ? o.label : o; }
+  function hasOpt(f, v) { return f.options.some(function (o) { return String(optVal(o)) === String(v); }); }
+  function fmtNum(v, d) {
+    if (v === null || v === undefined || isNaN(v)) return 'N/A';
+    return Number(v).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: d === undefined ? 1 : d });
+  }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '');
+    return 'rgba(' + parseInt(h.substr(0, 2), 16) + ',' + parseInt(h.substr(2, 2), 16) + ',' + parseInt(h.substr(4, 2), 16) + ',' + a + ')';
+  }
+  function optionsHtml(opts, sel) {
+    return opts.map(function (o) {
+      var v = optVal(o);
+      return '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(optLab(o)) + '</option>';
+    }).join('');
+  }
+  // f.type: 'toggle' = pill buttons, 'slider' = range input over the options,
+  // otherwise a dropdown.
+  function selectHtml(root, f) {
+    var open = '<span class="ph-control" id="' + root + '-fw-' + f.key + '">' + esc(f.label) + ':';
+    if (f.type === 'slider') {
+      return open + '<input type="range" class="ph-inline-slider" id="' + root + '-f-' + f.key + '" min="0" max="0" value="0" step="1" aria-label="' + esc(f.label) + '">' +
+        '<span class="ph-slider-val" id="' + root + '-f-' + f.key + '-lab"></span></span>';
+    }
+    if (f.type === 'toggle') {
+      return open + '<span class="ph-toggle" id="' + root + '-f-' + f.key + '" role="group" aria-label="' + esc(f.label) + '">' +
+        f.options.map(function (o) {
+          var v = optVal(o), on = String(v) === String(f.default);
+          return '<button type="button" data-value="' + esc(v) + '" class="' + (on ? 'active' : '') + '" aria-pressed="' + on + '">' + esc(optLab(o)) + '</button>';
+        }).join('') + '</span></span>';
+    }
+    return open + '<select id="' + root + '-f-' + f.key + '">' + optionsHtml(f.options, f.default) + '</select></span>';
+  }
+  function setSlider(root, key, opts, sel) {
+    var c = el(root + '-f-' + key), i = 0;
+    opts.forEach(function (o, j) { if (String(optVal(o)) === String(sel)) i = j; });
+    c.__opts = opts; c.max = Math.max(0, opts.length - 1); c.value = i;
+    el(root + '-f-' + key + '-lab').textContent = opts.length ? optLab(opts[i]) : '';
+  }
+  // Set a control's displayed value without firing its change handler.
+  function setControl(root, f, v) {
+    var c = el(root + '-f-' + f.key);
+    if (!c) return;
+    if (f.type === 'slider') setSlider(root, f.key, f.options, v);
+    else if (f.type === 'toggle') {
+      c.querySelectorAll('button').forEach(function (x) { var on = x.getAttribute('data-value') === String(v); x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+    } else c.value = v;
+  }
+  function bindControl(root, f, cb) {
+    var c = el(root + '-f-' + f.key);
+    if (f.type === 'slider') {
+      c.addEventListener('input', function () {
+        var o = c.__opts[+c.value];
+        el(root + '-f-' + f.key + '-lab').textContent = optLab(o);
+        cb(optVal(o));
+      });
+    } else if (f.type === 'toggle') {
+      c.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        c.querySelectorAll('button').forEach(function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+        cb(b.getAttribute('data-value'));
+      });
+    } else {
+      c.addEventListener('change', function (e) { cb(e.target.value); });
+    }
+  }
+  // Page-wide state selection: a chart announces its new value, the others
+  // follow if they offer it.
+  function emitSync(root, key, v) {
+    if (SYNC.indexOf(key) < 0) return;
+    document.dispatchEvent(new CustomEvent('can-sync', { detail: { root: root, key: key, value: v } }));
+  }
+  function onSync(root, fn) {
+    document.addEventListener('can-sync', function (e) {
+      var dt = e.detail;
+      if (dt.root !== root) fn(dt.key, dt.value);
+    });
+  }
+  function shown(f, st) {
+    if (!f.showWhen) return true;
+    for (var k in f.showWhen) { if ([].concat(f.showWhen[k]).indexOf(st[k]) < 0) return false; }
+    return true;
+  }
+  function decodeCols(t) {
+    var keys = Object.keys(t.cols), rows = [];
+    for (var i = 0; i < t.n; i++) {
+      var r = {};
+      keys.forEach(function (k) { var c = t.cols[k]; r[k] = c.lv ? c.lv[c.ix[i]] : c[i]; });
+      rows.push(r);
+    }
+    return rows;
+  }
+  // Expands emit_can()'s compact payloads and builds hover notes.
+  function unpack(cfg) {
+    if (cfg.__unpacked) return cfg;
+    cfg.__unpacked = true;
+    function dec(zs) { return zs.map(function (s) { return s.split(',').map(function (v) { return v === '' ? null : +v; }); }); }
+    (cfg.measures || []).forEach(function (m) {
+      if (m.zs) { m.z = dec(m.zs); delete m.zs; }
+      // Hover notes: {label, zs[, zs2]} packed like z; zs2 makes a "lo to hi" range.
+      (m.notes || []).forEach(function (n) {
+        if (n.zs) { n.z = dec(n.zs); delete n.zs; }
+        if (n.zs2) { n.z2 = dec(n.zs2); delete n.zs2; }
+      });
+    });
+    if (cfg.table) { cfg.rows = decodeCols(cfg.table); delete cfg.table; }
+    if (cfg.noteFields) {
+      (cfg.lines || []).forEach(function (l) {
+        l.n = l.x.map(function (_, j) {
+          return cfg.noteFields.map(function (f) {
+            var v = l[f.key] ? l[f.key][j] : null;
+            return (v === null || v === undefined) ? '' : '<br>' + f.label + ': ' + fmtNum(v, 0);
+          }).join('');
+        });
+      });
+    }
+    return cfg;
+  }
+  // "2024-07-01" -> "2024 Q3" (or "Jul 2024" with fmt 'month'); years pass through.
+  function periodLabel(x, fmt) {
+    var s = String(x);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      if (fmt === 'month') return MONTHS[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
+      return s.slice(0, 4) + ' Q' + (Math.floor((+s.slice(5, 7) - 1) / 3) + 1);
+    }
+    return s;
+  }
+
+  // ------------------------------------------------------------------
+  // Small-multiple line grid. Lines: {p: panel id, d: {dim: value}, s:
+  // series, x, y, lo/hi (CI band, with cfg.showCI), extra note arrays}. A
+  // line matches when every filter key it carries equals the filter value;
+  // keys it lacks match anything. cfg.unitBy = {filterKey: {value: unit}}
+  // switches axis title / hover unit with a filter. Panels may set their own
+  // xType, yTitle, unit, decimals and empty-panel text.
+  // ------------------------------------------------------------------
+  function renderLineGrid(root, cfg) {
+    unpack(cfg);
+    onReady(function () {
+      var wrap = el(root), filters = cfg.filters || [], st = {}, off = {};
+      filters.forEach(function (f) { st[f.key] = f.default; });
+      var html = '<div class="ph-controls">' + filters.map(function (f) { return selectHtml(root, f); }).join('') + '</div>';
+      if (cfg.title) html += '<p class="ph-chart-title">' + esc(cfg.title) + '</p>';
+      if (cfg.subtitle) html += '<p class="ph-chart-sub">' + esc(cfg.subtitle) + '</p>';
+      html += '<div class="ph-legend-toggle" id="' + root + '-legend"></div>';
+      var nC = Math.min(cfg.cols || 2, cfg.panels.length);
+      html += '<div class="mh-grid" style="margin-top:.5rem;grid-template-columns:repeat(' + nC + ', minmax(0, 1fr))">' +
+        cfg.panels.map(function (p, i) {
+          return '<div class="mh-panel"><p class="mh-panel-title">' + esc(p.title) + '</p>' +
+            (p.sub ? '<p class="mh-panel-sub">' + esc(p.sub) + '</p>' : '') +
+            '<div id="' + root + '-p-' + i + '" style="width:100%;height:' + (p.height || cfg.panelHeight || 300) + 'px;"></div></div>';
+        }).join('') + '</div>';
+      wrap.innerHTML = html;
+      filters.forEach(function (f) { if (f.type === 'slider') setSlider(root, f.key, f.options, st[f.key]); });
+
+      function updateFilterVis() {
+        filters.forEach(function (f) { el(root + '-fw-' + f.key).style.display = shown(f, st) ? '' : 'none'; });
+      }
+      function unitNow() {
+        var u = cfg.unit || { yTitle: '', unit: '', decimals: 1 };
+        for (var k in (cfg.unitBy || {})) { if (cfg.unitBy[k][st[k]]) u = cfg.unitBy[k][st[k]]; }
+        return u;
+      }
+      function matches(l) {
+        for (var k in st) { if (l.d.hasOwnProperty(k) && l.d[k] !== String(st[k])) return false; }
+        return true;
+      }
+      function styleFor(s, order) {
+        if (cfg.seriesStyle && cfg.seriesStyle[s]) return cfg.seriesStyle[s];
+        if (s === 'Overall') return { color: OVERALL, dash: 'solid' };
+        var i = order.indexOf(s); if (i < 0) i = order.length;
+        return { color: CAT[i % CAT.length], dash: 'solid' };
+      }
+      function render() {
+        var order = cfg.seriesOrder || [], labels = cfg.seriesLabels || {};
+        var lines = cfg.lines.filter(matches), present = {};
+        lines.forEach(function (l) { present[l.s] = true; });
+        var legendOrder = order.filter(function (s) { return present[s]; })
+          .concat(Object.keys(present).filter(function (s) { return order.indexOf(s) < 0; }).sort());
+        el(root + '-legend').innerHTML = legendOrder.map(function (s) {
+          var stl = styleFor(s, order);
+          return '<span class="ph-legend-item' + (off[s] ? ' off' : '') + '" data-series="' + esc(s) + '">' +
+            '<span class="swatch" style="border-top-color:' + stl.color + ';border-top-style:' + (stl.dash === 'solid' ? 'solid' : (stl.dash === 'dot' ? 'dotted' : 'dashed')) + '"></span>' +
+            esc(labels[s] || s) + '</span>';
+        }).join('') + (legendOrder.length > 1 ? '<span class="ph-legend-hint">Click to show/hide</span>' : '');
+
+        var u = unitNow();
+        cfg.panels.forEach(function (p, i) {
+          var dec = p.decimals !== undefined ? p.decimals : (u.decimals === undefined ? 1 : u.decimals);
+          var unit = p.unit !== undefined ? p.unit : (u.unit || '');
+          var xt = p.xType || cfg.xType, pf = p.periodFormat || cfg.periodFormat;
+          var traces = [];
+          lines.filter(function (l) { return l.p === p.id && !off[l.s]; })
+            .sort(function (a, b) { return legendOrder.indexOf(a.s) - legendOrder.indexOf(b.s); })
+            .forEach(function (l) {
+              var stl = styleFor(l.s, order), lab = labels[l.s] || l.s;
+              var hasCI = cfg.showCI && l.lo && l.hi;
+              if (hasCI) {
+                var bx = [], bh = [], bl = [];
+                l.x.forEach(function (x, j) { if (l.lo[j] !== null && l.hi[j] !== null) { bx.push(x); bh.push(l.hi[j]); bl.push(l.lo[j]); } });
+                if (bx.length > 1) {
+                  traces.push({ x: bx.concat(bx.slice().reverse()), y: bh.concat(bl.slice().reverse()), type: 'scatter', mode: 'lines',
+                                fill: 'toself', fillcolor: rgba(stl.color, 0.15), line: { width: 0 }, hoverinfo: 'skip', showlegend: false });
+                }
+              }
+              traces.push({
+                x: l.x, y: l.y, type: 'scatter', mode: 'lines+markers', name: lab,
+                customdata: l.x.map(function (x, j) {
+                  var ci = (hasCI && l.lo[j] !== null && l.hi[j] !== null) ? '<br>95% CI: ' + fmtNum(l.lo[j], dec) + '-' + fmtNum(l.hi[j], dec) : '';
+                  return [periodLabel(x, pf), ci + ((l.n && l.n[j]) || '')];
+                }),
+                line: { color: stl.color, dash: stl.dash || 'solid', width: 2 }, marker: { color: stl.color, size: xt === 'date' ? 4 : 5 },
+                hovertemplate: '<b>' + esc(lab) + '</b><br>%{customdata[0]}: %{y:' + (u.signed ? '+' : '') + ',.' + dec + 'f}' + esc(unit) + '%{customdata[1]}<extra></extra>'
+              });
+            });
+          var yaxis = { title: { text: p.yTitle || u.yTitle || '', font: { size: 10 } }, gridcolor: '#e5e5e5',
+                        zeroline: !!u.zeroLine, zerolinecolor: '#8a8a8a', zerolinewidth: 1.5,
+                        rangemode: u.zeroLine ? 'normal' : 'tozero', ticksuffix: u.tickSuffix || '' };
+          var xaxis = { gridcolor: 'white', zeroline: false, title: { text: p.xTitle || cfg.xTitle || '', font: { size: 10 } } };
+          if (xt === 'date') { xaxis.type = 'date'; } else { xaxis.type = 'linear'; xaxis.tickformat = 'd'; }
+          if (p.xRange) xaxis.range = p.xRange;
+          Plotly.react(root + '-p-' + i, traces, {
+            margin: { t: 8, b: 35, l: 60, r: 12 }, paper_bgcolor: 'white', plot_bgcolor: 'white',
+            font: FONT, hovermode: 'closest', showlegend: false, xaxis: xaxis, yaxis: yaxis,
+            annotations: traces.length ? [] : [{ text: esc(p.empty || 'No data for this selection'), xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { color: '#767676', size: 12 } }]
+          }, PCFG);
+        });
+      }
+      filters.forEach(function (f) {
+        bindControl(root, f, function (v) { st[f.key] = v; emitSync(root, f.key, v); updateFilterVis(); render(); });
+      });
+      onSync(root, function (key, v) {
+        var f = filters.filter(function (g) { return g.key === key; })[0];
+        if (!f || !hasOpt(f, v) || st[key] === v) return;
+        st[key] = v; setControl(root, f, v); updateFilterVis(); render();
+      });
+      el(root + '-legend').addEventListener('click', function (e) {
+        var item = e.target.closest('.ph-legend-item');
+        if (!item) return;
+        var s = item.getAttribute('data-series');
+        off[s] = !off[s];
+        render();
+      });
+      updateFilterVis();
+      render();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Horizontal bars per panel (plain HTML), sorted high to low, each panel
+  // on its own scale. Rows: {panel, label, value, lcl, ucl, cases, <filter
+  // keys>}. Labels in cfg.labels with no row are listed under the panel.
+  // ------------------------------------------------------------------
+  function renderBars(root, cfg) {
+    unpack(cfg);
+    var wrap = el(root), filters = cfg.filters || [], st = {};
+    filters.forEach(function (f) { st[f.key] = f.default; });
+    wrap.innerHTML = '<div class="ph-controls">' + filters.map(function (f) { return selectHtml(root, f); }).join('') + '</div>' +
+      (cfg.title ? '<p class="ph-chart-title" id="' + root + '-title"></p>' : '') +
+      '<p class="ph-chart-sub">' + esc(cfg.subtitle || '') + '</p>' +
+      '<div class="ph-grid-n" style="grid-template-columns:repeat(' + cfg.panels.length + ', minmax(0, 1fr))">' + cfg.panels.map(function (p) {
+        return '<div><p class="mh-panel-title">' + esc(p.title) + '</p><div class="ph-bars" id="' + root + '-' + p.id + '"></div></div>';
+      }).join('') + '</div><div class="ph-tooltip" id="' + root + '-tip"></div>';
+    filters.forEach(function (f) { if (f.type === 'slider') setSlider(root, f.key, f.options, st[f.key]); });
+    var tip = el(root + '-tip');
+    function render() {
+      if (cfg.title) el(root + '-title').textContent = cfg.title.replace('{geography}', st.geography).replace('{year}', st.year);
+      cfg.panels.forEach(function (p) {
+        var rows = cfg.rows.filter(function (r) {
+          if (r.panel !== p.id) return false;
+          for (var k in st) { if (r.hasOwnProperty(k) && String(r[k]) !== String(st[k])) return false; }
+          return true;
+        }).sort(function (a, b) { return b.value - a.value; });
+        var maxVal = Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1]));
+        var have = {}; rows.forEach(function (r) { have[r.label] = true; });
+        var missing = (cfg.labels || []).filter(function (l) { return !have[l]; });
+        el(root + '-' + p.id).innerHTML = rows.map(function (r) {
+          var t = '<b>' + esc(r.label) + '</b><br>' + fmtNum(r.value, 1) + ' per 100,000' +
+            (r.lcl != null && r.ucl != null ? '<br>95% CI: ' + fmtNum(r.lcl, 1) + '-' + fmtNum(r.ucl, 1) : '') +
+            (r.cases != null ? '<br>' + esc(cfg.countLabel || 'New cases') + ': ' + fmtNum(r.cases, 0) : '');
+          return '<div class="ph-bar-row" data-tip="' + esc(t) + '">' +
+            '<span class="ph-bar-label">' + esc(r.label) + '</span>' +
+            '<span class="ph-bar-track"><span class="ph-bar-fill" style="background:' + (p.color || CAT[0]) + ';width:' + (100 * r.value / maxVal).toFixed(1) + '%"></span></span>' +
+            '<span class="ph-bar-value">' + fmtNum(r.value, 1) + '</span></div>';
+        }).join('') + (missing.length ? '<p class="mh-panel-sub" style="margin-top:.4rem">Not shown (suppressed or no data): ' + esc(missing.join(', ')) + '</p>' : '');
+      });
+    }
+    wrap.addEventListener('mouseover', function (e) {
+      var row = e.target.closest('.ph-bar-row'); if (!row) return;
+      tip.innerHTML = row.getAttribute('data-tip'); tip.style.display = 'block';
+    });
+    wrap.addEventListener('mousemove', function (e) {
+      if (tip.style.display === 'block') { tip.style.left = (e.pageX + 14) + 'px'; tip.style.top = (e.pageY + 14) + 'px'; }
+    });
+    wrap.addEventListener('mouseout', function (e) {
+      if (!e.relatedTarget || !e.relatedTarget.closest('.ph-bar-row')) tip.style.display = 'none';
+    });
+    filters.forEach(function (f) {
+      bindControl(root, f, function (v) { st[f.key] = v; emitSync(root, f.key, v); render(); });
+    });
+    onSync(root, function (key, v) {
+      var f = filters.filter(function (g) { return g.key === key; })[0];
+      if (!f || !hasOpt(f, v) || st[key] === v) return;
+      st[key] = v; setControl(root, f, v); render();
+    });
+    render();
+  }
+
+  // ------------------------------------------------------------------
+  // Beeswarm: one row per visible measure, one dot per state, own x-axis per
+  // row, a shared year slider. Filters narrow the measures by tags.
+  // Dots are packed in pixel space so they never overlap. cfg.national gives
+  // the U.S. value per measure id and year (dashed line). The highlighted
+  // state follows the page-wide state selection, and sets it.
+  // ------------------------------------------------------------------
+  function renderBeeswarm(root, cfg) {
+    unpack(cfg);
+    onReady(function () {
+      // The year slider spans the years of the rows on screen; a filter that
+      // swaps the rows keeps the year if the new rows have it, else (or if the
+      // latest year was showing) moves to the latest.
+      var times = [], ti = 0;
+      function setTimes() {
+        var first = !times.length, prev = !first && ti < times.length - 1 ? times[ti] : undefined, s = {};
+        vis.forEach(function (m) { m.times.forEach(function (t) { s[t] = t; }); });
+        times = Object.keys(s).map(function (k) { return s[k]; }).sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+        var want = first ? cfg.defaultTime : prev;
+        ti = want !== undefined && times.indexOf(want) > -1 ? times.indexOf(want) : times.length - 1;
+        var sl = el(root + '-slider'); sl.max = Math.max(0, times.length - 1); sl.value = ti;
+        sl.parentNode.style.display = times.length > 1 ? '' : 'none';
+      }
+      var filters = cfg.filters || [], st = {};
+      filters.forEach(function (f) { st[f.key] = f.default; });
+      var wrap = el(root), hl = '';
+      var geo = window.PH_GEO_STATE, D = 9, ROWH = cfg.rowHeight || 110, ML = 20, MR = 20;
+      var names = geo.labels.filter(function (n) { return n; }).sort();
+      var hlF = { key: 'hl', label: 'Highlight state', options: [{ value: '', label: 'None' }].concat(names), default: '' };
+      wrap.innerHTML = '<div class="ph-controls">' + filters.map(function (f) { return selectHtml(root, f); }).join('') + selectHtml(root, hlF) +
+        '</div><div class="ph-slider-row"><span class="ph-period-label" id="' + root + '-period"></span>' +
+        '<input type="range" id="' + root + '-slider" min="0" max="1" value="0" step="1" aria-label="year"></div>' +
+        '<div class="ph-legend-toggle" style="cursor:default"><span class="ph-legend-item" style="cursor:default"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + CAT[0] + '"></span>State</span>' +
+        '<span class="ph-legend-item" style="cursor:default"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + CAT[1] + '"></span>Highlighted state</span>' +
+        '<span class="ph-legend-item" style="cursor:default"><span class="swatch" style="border-top:2px dashed ' + OVERALL + '"></span>' + esc(cfg.nationalLabel || 'United States') + '</span></div>' +
+        '<div id="' + root + '-rows"></div>';
+      var vis = [];
+      function buildRows() {
+        vis = cfg.measures.filter(function (m) {
+          var tg = m.tags || {};
+          for (var k in st) { if (tg[k] !== undefined && String(tg[k]) !== String(st[k])) return false; }
+          return true;
+        });
+        el(root + '-rows').innerHTML = vis.map(function (m, i) {
+          return '<p class="mh-panel-title" style="margin-top:.6rem">' + esc(m.label) + '</p>' +
+            (m.sub ? '<p class="mh-panel-sub">' + esc(m.sub) + '</p>' : '') +
+            '<div id="' + root + '-r-' + i + '" style="width:100%;height:' + ROWH + 'px;"></div>';
+        }).join('');
+      }
+      function swarm(px) {
+        var placed = [], out = {};
+        px.forEach(function (p) {
+          for (var k = 0; ; k++) {
+            var y = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * D * 0.9;
+            var ok = placed.every(function (q) { var dx = q.x - p.x, dy = q.y - y; return dx * dx + dy * dy >= D * D; });
+            if (ok) { placed.push({ x: p.x, y: y }); out[p.i] = y; break; }
+          }
+        });
+        return out;
+      }
+      function render() {
+        var t = times[ti];
+        el(root + '-period').textContent = t;
+        vis.forEach(function (m, r) {
+          var div = el(root + '-r-' + r);
+          var k = m.times.indexOf(t), z = k > -1 ? m.z[k] : [];
+          var on = []; for (var j = 0; j < z.length; j++) if (z[j] !== null && z[j] !== undefined) on.push(j);
+          var us = (cfg.national[m.id] || {})[t];
+          var all = m.z.reduce(function (a, zz) { return a.concat(zz.filter(function (v) { return v !== null && v !== undefined; })); }, []);
+          if (us !== undefined && us !== null) all.push(us);
+          var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.05 || 1;
+          var x0 = lo >= 0 ? Math.max(0, lo - pad) : lo - pad, x1 = hi + pad, w = Math.max(200, div.clientWidth - ML - MR);
+          var pts = on.map(function (j) { return { x: (z[j] - x0) / (x1 - x0) * w, i: j }; }).sort(function (a, b) { return a.x - b.x; });
+          var offs = swarm(pts);
+          var dec = (m.decimals === undefined) ? 1 : m.decimals;
+          var suf = m.suffix || '', unitTxt = suf ? '' : (m.unit ? ' ' + m.unit : '');
+          var fmt = (m.signed ? '+' : '') + ',.' + dec + 'f';
+          function trace(js, opts) {
+            return Object.assign({
+              type: 'scatter', mode: 'markers', x: js.map(function (j) { return z[j]; }), y: js.map(function (j) { return offs[j]; }),
+              customdata: js.map(function (j) { return geo.labels[j]; }),
+              hovertemplate: '<b>%{customdata}</b><br>%{x:' + fmt + '}' + esc(suf + unitTxt) + '<extra></extra>'
+            }, opts);
+          }
+          var rest = on.filter(function (j) { return geo.labels[j] !== hl; });
+          var hit = on.filter(function (j) { return geo.labels[j] === hl; });
+          var traces = [
+            trace(rest, { marker: { size: D - 1, color: CAT[0], opacity: 0.8 } }),
+            trace(hit, { marker: { size: D + 4, color: CAT[1], line: { color: '#ffffff', width: 1 } } })
+          ];
+          var shapes = [], ann = [];
+          if (m.zeroLine) shapes.push({ type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: { color: '#bbbbbb', width: 1 } });
+          if (us !== undefined && us !== null) {
+            shapes.push({ type: 'line', x0: us, x1: us, y0: 0, y1: 1, yref: 'paper', line: { color: OVERALL, width: 1.5, dash: 'dash' } });
+            ann.push({ x: us, y: 1, yref: 'paper', text: (m.nationalShort || cfg.nationalShort || 'U.S.') + ' ' + (m.signed && us > 0 ? '+' : '') + fmtNum(us, dec) + suf, showarrow: false, xanchor: 'left', yanchor: 'top', xshift: 3, font: { size: 10, color: OVERALL } });
+          }
+          if (hit.length) ann.push({ x: z[hit[0]], y: offs[hit[0]], text: esc(hl), showarrow: true, arrowhead: 0, ax: 0, ay: -22, font: { size: 10, color: CAT[1] } });
+          else if (hl && on.length) ann.push({ text: esc(hl) + ': suppressed or no data', xref: 'paper', yref: 'paper', x: 1, y: 0, xanchor: 'right', yanchor: 'bottom', showarrow: false, font: { size: 10, color: '#767676' } });
+          if (!on.length) ann.push({ text: 'No data for this year', xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { color: '#767676', size: 12 } });
+          var half = (ROWH - 40) / 2;
+          Plotly.react(div, traces, {
+            margin: { t: 6, b: 30, l: ML, r: MR }, paper_bgcolor: 'white', plot_bgcolor: 'white', font: FONT, showlegend: false, hovermode: 'closest',
+            xaxis: { range: [x0, x1], ticksuffix: suf, gridcolor: '#eeeeee', zeroline: false },
+            yaxis: { range: [-half, half], visible: false, fixedrange: true },
+            shapes: shapes, annotations: ann
+          }, PCFG);
+        });
+      }
+      el(root + '-slider').addEventListener('input', function (e) { ti = +e.target.value; render(); });
+      filters.forEach(function (f) { bindControl(root, f, function (v) { st[f.key] = v; buildRows(); setTimes(); render(); }); });
+      bindControl(root, hlF, function (v) { hl = v; emitSync(root, 'geography', hl || 'United States'); render(); });
+      onSync(root, function (key, v) {
+        if (key !== 'geography') return;
+        var nv = v === 'United States' ? '' : v;
+        if (nv && names.indexOf(nv) < 0) return;
+        hl = nv; el(root + '-f-hl').value = nv; render();
+      });
+      window.addEventListener('resize', function () { clearTimeout(wrap.__t); wrap.__t = setTimeout(render, 150); });
+      buildRows();
+      setTimes();
+      render();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // State choropleth. Filters narrow the measures by tags; a slider steps
+  // through years.
+  // ------------------------------------------------------------------
+  // cfg.geo = 'county' draws window.PH_GEO_COUNTY on the GeoJSON in
+  // window.PH_COUNTY_SHAPES; a 'geography' filter then zooms to one state's
+  // counties and follows the page-wide state selection. Per measure:
+  // scale = 'div' for a diverging scale around 0, zmin/zmax to clip the
+  // color range, notes = extra hover lines, national = U.S. value text.
+  // ------------------------------------------------------------------
+  var DIV = [[0, '#1b64be'], [0.25, '#84b9f3'], [0.5, '#efefef'], [0.75, '#f39b9b'], [1, '#c0282a']];
+  function renderChoropleth(root, cfg) {
+    unpack(cfg);
+    onReady(function () {
+      var wrap = el(root), filters = cfg.filters || [], st = {};
+      filters.forEach(function (f) { st[f.key] = f.default; });
+      var county = cfg.geo === 'county';
+      var geo = county ? window.PH_GEO_COUNTY : window.PH_GEO_STATE;
+      var curIdx = null;
+      function curMeasure() {
+        return cfg.measures.filter(function (m) {
+          var tg = m.tags || {};
+          for (var k in st) { if (tg[k] !== undefined && String(tg[k]) !== String(st[k])) return false; }
+          return true;
+        })[0];
+      }
+      wrap.innerHTML = '<div class="ph-controls">' + filters.map(function (f) { return selectHtml(root, f); }).join('') + '</div>' +
+        '<p class="ph-chart-title" id="' + root + '-title"></p><p class="ph-chart-sub" id="' + root + '-sub"></p>' +
+        '<div id="' + root + '-map" style="width:100%;height:' + (cfg.height || 480) + 'px;"></div>' +
+        '<p class="ph-chart-sub">' + esc(cfg.note || 'Grey = suppressed or no data.') + '</p>' +
+        '<div class="ph-slider-row"><span class="ph-period-label" id="' + root + '-period"></span>' +
+        '<input type="range" id="' + root + '-slider" min="0" max="1" value="0" step="1" aria-label="year"></div>';
+      filters.forEach(function (f) { if (f.type === 'slider') setSlider(root, f.key, f.options, st[f.key]); });
+      function updateFilterVis() {
+        filters.forEach(function (f) { el(root + '-fw-' + f.key).style.display = shown(f, st) ? '' : 'none'; });
+      }
+      var prevT = null;
+      function render() {
+        var m = curMeasure(), div = root + '-map';
+        if (!m) {
+          el(root + '-title').textContent = cfg.missingTitle || 'Not available';
+          el(root + '-sub').textContent = cfg.missingText || 'This measure is not published for this selection.';
+          el(root + '-slider').parentNode.style.display = 'none';
+          Plotly.purge(div); el(div).innerHTML = ''; el(div).style.height = '2rem';
+          return;
+        }
+        el(div).style.height = (cfg.height || 480) + 'px';
+        if (curIdx === null) curIdx = m.times.length - 1;
+        if (prevT !== null) { var j = m.times.indexOf(prevT); curIdx = j > -1 ? j : m.times.length - 1; }
+        if (curIdx > m.times.length - 1) curIdx = m.times.length - 1;
+        prevT = m.times[curIdx];
+        var slider = el(root + '-slider'); slider.max = Math.max(0, m.times.length - 1); slider.value = curIdx;
+        slider.parentNode.style.display = m.times.length > 1 ? '' : 'none';
+        el(root + '-period').textContent = String(m.times[curIdx]);
+        el(root + '-title').textContent = m.label;
+        el(root + '-sub').textContent = (m.sub || '') + (m.national ? (m.sub ? ' ' : '') + 'United States: ' + m.national + '.' : '');
+        // Zoom: only the selected state's counties are drawn.
+        var zoom = county && st.geography && st.geography !== 'United States' ? geo.stateFips[st.geography] : null;
+        var z = m.z[curIdx], idx = [], miss = [];
+        for (var i = 0; i < geo.locs.length; i++) {
+          if (zoom && geo.locs[i].slice(0, 2) !== zoom) continue;
+          if (z[i] !== null && z[i] !== undefined) idx.push(i); else miss.push(i);
+        }
+        var dec = (m.decimals === undefined) ? 1 : m.decimals;
+        var suf = m.suffix || '', unitTxt = suf ? '' : (m.unit ? ' ' + m.unit : '');
+        function where(i) { return (geo.labels[i] || geo.locs[i]) + (geo.ru && geo.ru[i] ? ' (' + geo.ru[i] + ')' : ''); }
+        function notes(i) {
+          return (m.notes || []).map(function (n) {
+            var a = n.z[curIdx][i], b = n.z2 ? n.z2[curIdx][i] : null;
+            if (a === null || a === undefined) return '';
+            return '<br>' + esc(n.label) + ': ' + fmtNum(a, n.decimals) + (b !== null && b !== undefined ? ' to ' + fmtNum(b, n.decimals) : '') + esc(n.suffix || '');
+          }).join('');
+        }
+        var shape = county ? { locationmode: 'geojson-id', geojson: window.PH_COUNTY_SHAPES } : { locationmode: 'USA-states' };
+        var lw = county && !zoom ? 0.15 : 0.5;
+        var traces = [];
+        if (miss.length) traces.push(Object.assign({
+          type: 'choropleth', locations: miss.map(function (i) { return geo.locs[i]; }), z: miss.map(function () { return 1; }),
+          customdata: miss.map(where), showscale: false, colorscale: [[0, '#cfcfcf'], [1, '#cfcfcf']],
+          marker: { line: { color: '#ffffff', width: lw } }, hovertemplate: '<b>%{customdata}</b><br>Suppressed or no data<extra></extra>'
+        }, shape));
+        if (idx.length) {
+          var t = Object.assign({
+            type: 'choropleth', locations: idx.map(function (i) { return geo.locs[i]; }), z: idx.map(function (i) { return z[i]; }),
+            customdata: idx.map(function (i) { return [where(i), notes(i)]; }),
+            colorscale: m.scale === 'div' ? DIV : SEQ, marker: { line: { color: '#ffffff', width: lw } },
+            colorbar: { title: { text: m.unit || '', font: { size: 10 } }, thickness: 14, ticksuffix: suf },
+            hovertemplate: '<b>%{customdata[0]}</b><br>%{z:' + (m.signed ? '+' : '') + ',.' + dec + 'f}' + esc(suf + unitTxt) + '%{customdata[1]}<extra></extra>'
+          }, shape);
+          if (m.zmin !== undefined && m.zmax !== undefined) { t.zmin = m.zmin; t.zmax = m.zmax; t.zauto = false; }
+          if (m.scale === 'div') t.zmid = 0;
+          traces.push(t);
+        }
+        // A zoomed state is drawn in Mercator over its own lon/lat box. (In this
+        // Plotly build scope 'usa' throws with any projection but Albers USA,
+        // and Albers USA's insets break fitbounds for Alaska and Hawaii.)
+        var g = { scope: 'usa', projection: { type: 'albers usa' }, showlakes: false, bgcolor: 'white' };
+        var box = zoom && geo.stateBox ? geo.stateBox[zoom] : null;
+        if (box) {
+          g = { scope: 'world', projection: { type: 'mercator' }, lonaxis: { range: box.lon }, lataxis: { range: box.lat },
+                showland: false, showcoastlines: false, showcountries: false, showframe: false, showocean: false,
+                showlakes: false, bgcolor: 'white' };
+        }
+        Plotly.react(div, traces, { margin: { t: 0, b: 0, l: 0, r: 0 }, paper_bgcolor: 'white', font: FONT, geo: g }, PCFG);
+      }
+      el(root + '-slider').addEventListener('input', function (e) { curIdx = +e.target.value; prevT = null; render(); });
+      filters.forEach(function (f) {
+        bindControl(root, f, function (v) { st[f.key] = v; emitSync(root, f.key, v); updateFilterVis(); render(); });
+      });
+      onSync(root, function (key, v) {
+        var f = filters.filter(function (g) { return g.key === key; })[0];
+        if (!f || !hasOpt(f, v) || st[key] === v) return;
+        st[key] = v; setControl(root, f, v); render();
+      });
+      updateFilterVis();
+      render();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // State scatter: one risk factor (x) against one cancer measure (y), one
+  // dot per state. cfg.xs / cfg.ys: [{id, label, sub, unit, v: values in
+  // PH_GEO_STATE order, tags}]. The x filter picks an xs id; other filters
+  // pick the ys entry by tags. The highlighted state follows the page-wide
+  // state selection, and sets it.
+  // ------------------------------------------------------------------
+  function renderScatter(root, cfg) {
+    onReady(function () {
+      var wrap = el(root), filters = cfg.filters || [], st = {}, hl = '';
+      filters.forEach(function (f) { st[f.key] = f.default; });
+      var geo = window.PH_GEO_STATE;
+      var names = geo.labels.filter(function (n) { return n; }).sort();
+      var hlF = { key: 'hl', label: 'Highlight state', options: [{ value: '', label: 'None' }].concat(names), default: '' };
+      wrap.innerHTML = '<div class="ph-controls">' + filters.map(function (f) { return selectHtml(root, f); }).join('') + selectHtml(root, hlF) + '</div>' +
+        '<p class="ph-chart-title" id="' + root + '-title"></p><p class="ph-chart-sub" id="' + root + '-sub"></p>' +
+        '<div class="ph-legend-toggle" style="cursor:default"><span class="ph-legend-item" style="cursor:default"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + CAT[0] + '"></span>State</span>' +
+        '<span class="ph-legend-item" style="cursor:default"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + CAT[1] + '"></span>Highlighted state</span></div>' +
+        '<div id="' + root + '-plot" style="width:100%;height:' + (cfg.height || 460) + 'px;"></div>';
+      function pick(list, key) {
+        return list.filter(function (m) {
+          if (key && m.id !== st[key]) return false;
+          var tg = m.tags || {};
+          for (var k in st) { if (tg[k] !== undefined && String(tg[k]) !== String(st[k])) return false; }
+          return true;
+        })[0];
+      }
+      function corr(a, b) {
+        var n = a.length, ma = 0, mb = 0, sab = 0, saa = 0, sbb = 0, i;
+        for (i = 0; i < n; i++) { ma += a[i] / n; mb += b[i] / n; }
+        for (i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); }
+        return sab / Math.sqrt(saa * sbb);
+      }
+      function render() {
+        var x = pick(cfg.xs, 'x'), y = pick(cfg.ys, null);
+        if (!x || !y) return;
+        el(root + '-title').textContent = y.label + ' vs. ' + x.short;
+        var on = [];
+        for (var i = 0; i < geo.locs.length; i++) {
+          if (x.v[i] !== null && x.v[i] !== undefined && y.v[i] !== null && y.v[i] !== undefined) on.push(i);
+        }
+        var r = on.length > 2 ? corr(on.map(function (i) { return x.v[i]; }), on.map(function (i) { return y.v[i]; })) : null;
+        el(root + '-sub').textContent = x.sub + '. ' + y.sub + '. ' + on.length + ' states' +
+          (r !== null ? '; correlation r = ' + r.toFixed(2) : '') + '.';
+        function trace(js, opts) {
+          return Object.assign({
+            type: 'scatter', mode: 'markers', x: js.map(function (i) { return x.v[i]; }), y: js.map(function (i) { return y.v[i]; }),
+            customdata: js.map(function (i) { return geo.labels[i]; }),
+            hovertemplate: '<b>%{customdata}</b><br>' + esc(x.short) + ': %{x:.1f}%<br>' + esc(y.label) + ': %{y:,.1f} ' + esc(y.unit) + '<extra></extra>'
+          }, opts);
+        }
+        var rest = on.filter(function (i) { return geo.labels[i] !== hl; }), hit = on.filter(function (i) { return geo.labels[i] === hl; });
+        var ann = [];
+        if (hit.length) ann.push({ x: x.v[hit[0]], y: y.v[hit[0]], text: esc(hl), showarrow: true, arrowhead: 0, ax: 0, ay: -22, font: { size: 10, color: CAT[1] } });
+        else if (hl) ann.push({ text: esc(hl) + ': suppressed or no data', xref: 'paper', yref: 'paper', x: 1, y: 0, xanchor: 'right', yanchor: 'bottom', showarrow: false, font: { size: 10, color: '#767676' } });
+        Plotly.react(root + '-plot', [
+          trace(rest, { marker: { size: 9, color: CAT[0], opacity: 0.85, line: { color: '#ffffff', width: 1 } } }),
+          trace(hit, { marker: { size: 13, color: CAT[1], line: { color: '#ffffff', width: 1.5 } } })
+        ], {
+          margin: { t: 10, b: 50, l: 70, r: 20 }, paper_bgcolor: 'white', plot_bgcolor: 'white', font: FONT, showlegend: false, hovermode: 'closest',
+          xaxis: { title: { text: x.short + ' (%)', font: { size: 11 } }, gridcolor: '#eeeeee', zeroline: false, ticksuffix: '%' },
+          yaxis: { title: { text: y.axis, font: { size: 11 } }, gridcolor: '#eeeeee', zeroline: false },
+          annotations: ann
+        }, PCFG);
+      }
+      filters.forEach(function (f) { bindControl(root, f, function (v) { st[f.key] = v; render(); }); });
+      bindControl(root, hlF, function (v) { hl = v; emitSync(root, 'geography', hl || 'United States'); render(); });
+      onSync(root, function (key, v) {
+        if (key !== 'geography') return;
+        var nv = v === 'United States' ? '' : v;
+        if (nv && names.indexOf(nv) < 0) return;
+        hl = nv; el(root + '-f-hl').value = nv; render();
+      });
+      render();
+    });
+  }
+
+  return { renderLineGrid: renderLineGrid, renderBars: renderBars, renderBeeswarm: renderBeeswarm, renderChoropleth: renderChoropleth, renderScatter: renderScatter };
+})();
+</script>
+```
+
+<p class="section-intro">New cases of invasive cancer (`r first_year`–`r last_year`) and cancer deaths (`r m_first`–`r m_last`) per 100,000 people in the United States and each state, from U.S. Cancer Statistics as published on CDC WONDER, with county incidence and state screening and risk factors from State Cancer Profiles. Note that State Cancer Profiles only provide the latest 5-year rolling average (2019-2023). Rates are age-adjusted to the 2000 U.S. standard population. Choosing a state in any <strong>State</strong> or <strong>Highlight state</strong> menu updates every chart on the page.</p>
+
+::: {.panel-tabset}
+
+## Incidence, US CS
+
+#### Incidence of cancer by age
+
+<p class="ph-chart-sub">New cases per 100,000 people by year, for all ages and three age groups. Shaded bands are 95% confidence intervals.</p>
+
+```{r t-age}
+#| results: asis
+a_lines <- grid_lines(by_age, "age", c("geography", "site"), "series", "year", "rate",
+                      extra = c(lo = "lcl", hi = "ucl", a = "cases"))
+emit_can("CAN_AGE", list(
+  cols = 4, panelHeight = 280, xTitle = "", showCI = TRUE,
+  unit = list(yTitle = "Cases per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = site_opts, default = ALL)
+  ),
+  seriesOrder = unname(age_lab), seriesStyle = style_map(age_col),
+  panels = lapply(names(age_lab), function(a) list(id = a, title = unname(age_lab[a]), empty = "Suppressed or no data")),
+  lines = a_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-age"></div>
+<script>CAN.renderLineGrid('can-age', window.CAN_AGE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart shows how often new invasive cancers are diagnosed in each age group, and how that has changed since 2010. Rates rise steeply with age, so each panel has its own y axis. Use <strong>State</strong> and <strong>Cancer site</strong> to change what is shown.</p>
+<p>The data come from U.S. Cancer Statistics (USCS), the official federal cancer statistics that combine CDC's National Program of Cancer Registries and NCI's SEER program, as published on CDC WONDER.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Rate</dt><dd>New invasive cancer cases per 100,000 people, age-adjusted to the 2000 U.S. standard population. Within each age group, rates are age-adjusted across five-year age bands, so groups can be compared over time even as the population ages.</dd>
+<dt>Sex-specific sites</dt><dd>Female breast, corpus uteri and cervix uteri rates are per 100,000 females; prostate rates are per 100,000 males.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Rates based on fewer than 16 cases are suppressed, as are some larger cells so that the suppressed ones cannot be worked out from the others; suppressed years are left out, so lines for children and teens, rare cancers and small states have gaps. The 2020 dip reflects missed and delayed diagnoses during the COVID-19 pandemic. Counts for the most recent year can rise slightly in later data releases as registries add late-reported cases.</p>
+</div>
+</details>
+```
+
+#### Incidence by cancer site and age
+
+<p class="ph-chart-sub">New cases per 100,000 people for each cancer site, in the selected state and year. Each age group has its own scale.</p>
+
+```{r t-sites}
+#| results: asis
+bars <- by_age %>%
+  filter(age != "Overall", site != ALL) %>%
+  transmute(geography, year, panel = age, label = site, value = rate, lcl, ucl, cases)
+emit_can("CAN_SITES", list(
+  title = "{geography}, {year}",
+  subtitle = "Cases per 100,000. Hover over a bar for its confidence interval and case count.",
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "year", label = "Year", type = "slider", options = years, default = last_year)
+  ),
+  labels = setdiff(site_opts, ALL),
+  panels = lapply(c("0-19", "20-49", "50+"), function(a) list(id = a, title = unname(age_lab[a]), color = unname(age_col[age_lab[a]]))),
+  table = bars
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-sites"></div>
+<script>CAN.renderBars('can-sites', window.CAN_SITES);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart ranks cancer sites by how often they are diagnosed in each age group. The most common cancers differ a lot by age: leukemias, brain and thyroid cancers lead among children and teens, breast and thyroid cancer among younger adults, and prostate, breast and lung cancer among older adults. Use <strong>State</strong> and the <strong>Year</strong> slider to compare places and years.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Rate</dt><dd>New cases per 100,000 people in the age group, age-adjusted within the group. Female breast, corpus uteri and cervix uteri are per 100,000 females; prostate per 100,000 males.</dd>
+<dt>Sites</dt><dd>Non-overlapping cancer sites from the U.S. Cancer Statistics site list. Colon and rectum, leukemias, non-Hodgkin lymphoma, liver and bile duct, and oral cavity and pharynx are groups of related sites. Urinary bladder includes in situ cases.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Sites with fewer than 16 cases in the selected state, year and age group are suppressed, as are some larger cells so that the suppressed ones cannot be worked out from the others. Suppressed sites are listed under the panel. Each panel has its own scale, so compare bar lengths within a panel only.</p>
+</div>
+</details>
+```
+
+#### Change in incidence since `r first_year`, by age
+
+<p class="ph-chart-sub">Percent change in the rate compared with `r first_year`, for each age group.</p>
+
+```{r t-change}
+#| results: asis
+c_lines <- grid_lines(by_age_chg %>% mutate(p = "chg"), "p", c("geography", "site"), "series", "year", "chg",
+                      extra = c(r = "rate"))
+emit_can("CAN_CHANGE", list(
+  cols = 1, panelHeight = 380,
+  unit = list(yTitle = paste("Change since", first_year, "(%)"), unit = "%", decimals = 1, zeroLine = TRUE, signed = TRUE, tickSuffix = "%"),
+  noteFields = list(list(key = "r", label = "Rate per 100,000"), list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = site_opts, default = ALL)
+  ),
+  seriesOrder = unname(age_lab), seriesStyle = style_map(age_col),
+  panels = list(list(id = "chg", title = paste("Change in incidence since", first_year), empty = paste("No", first_year, "rate to compare with (suppressed)"))),
+  lines = c_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-change"></div>
+<script>CAN.renderLineGrid('can-change', window.CAN_CHANGE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart puts the age groups on the same footing by showing how much each one's rate has changed since 2010, rather than its level. A line above zero means cancer is diagnosed more often than in 2010 in that age group. Hover over a point to see the rate itself.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Change since 2010</dt><dd>(rate in the year / rate in 2010 - 1) x 100, using age-adjusted rates.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Percent changes in small groups (children, rare cancers, small states) swing widely from year to year because they rest on few cases. Lines are left out when the 2010 rate was suppressed.</p>
+</div>
+</details>
+```
+
+#### Change in incidence by site: adults under 50 vs. 50 and older
+
+<p class="ph-chart-sub">Percent change in the rate since `r first_year` for each cancer site, among ages 20-49 and 50+. Panels are sorted by the national change among ages 20-49 in `r last_year`.</p>
+
+```{r t-age-sites}
+#| results: asis
+as_df <- by_age_chg %>% filter(age %in% c("20-49", "50+"), site != ALL)
+site_panel_order <- as_df %>%
+  filter(geography == "United States", age == "20-49", year == last_year) %>%
+  arrange(desc(chg)) %>% pull(site)
+site_panel_order <- c(site_panel_order, setdiff(setdiff(site_opts, ALL), site_panel_order))
+as_rate <- by_age %>% filter(age %in% c("20-49", "50+"), site != ALL)
+as_lines <- c(
+  grid_lines(as_df %>% mutate(show = "change"), "site", c("geography", "show"), "series", "year", "chg", extra = c(r = "rate")),
+  grid_lines(as_rate %>% mutate(show = "rate"), "site", c("geography", "show"), "series", "year", "rate", extra = c(a = "cases"))
+)
+emit_can("CAN_AGE_SITES", list(
+  cols = 4, panelHeight = 210,
+  unitBy = list(show = list(
+    change = list(yTitle = "Change (%)", unit = "%", decimals = 1, zeroLine = TRUE, signed = TRUE, tickSuffix = "%"),
+    rate = list(yTitle = "Per 100,000", unit = " per 100,000", decimals = 1)
+  )),
+  noteFields = list(list(key = "r", label = "Rate per 100,000"), list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "show", label = "Show", type = "toggle", default = "change",
+         options = list(list(value = "change", label = paste("Change since", first_year)), list(value = "rate", label = "Rate")))
+  ),
+  seriesOrder = c("Ages 20-49", "Ages 50+"), seriesStyle = style_map(age_col),
+  panels = lapply(site_panel_order, function(s) list(id = s, title = s, empty = "Suppressed or no data")),
+  lines = as_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-age-sites"></div>
+<script>CAN.renderLineGrid('can-age-sites', window.CAN_AGE_SITES);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares how cancer incidence has changed among adults under 50 with adults 50 and older, site by site. Several cancers, including colorectal and corpus uteri, have become more common among younger adults even where rates among older adults are flat or falling. Use <strong>Show</strong> to switch between percent change and the rate itself.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Change since 2010</dt><dd>(rate in the year / rate in 2010 - 1) x 100, using rates age-adjusted within each age group.</dd>
+<dt>Sex-specific sites</dt><dd>Female breast, corpus uteri and cervix uteri are per 100,000 females; prostate per 100,000 males.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>In a single state, many sites have too few cases among adults under 50 for a stable trend, and suppressed years are left out. Panels keep the national sort order when a state is selected.</p>
+</div>
+</details>
+```
+
+#### Incidence by sex
+
+<p class="ph-chart-sub">New cases per 100,000 people by sex, all ages. Shaded bands are 95% confidence intervals.</p>
+
+```{r t-sex}
+#| results: asis
+sex_sites <- site_tbl$site[!site_tbl$sex_specific]
+sx <- d %>% filter(age == "Overall", race == "Overall", sex %in% c("Female", "Male"), site %in% sex_sites) %>%
+  mutate(p = "sex", series = sex)
+emit_can("CAN_SEX", list(
+  cols = 1, panelHeight = 360, showCI = TRUE,
+  unit = list(yTitle = "Cases per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = sex_sites, default = ALL)
+  ),
+  seriesOrder = c("Female", "Male"),
+  seriesStyle = list(Female = list(color = "#e34948", dash = "solid"), Male = list(color = "#2a78d6", dash = "solid")),
+  panels = list(list(id = "sex", title = "Incidence by sex, age-adjusted", empty = "Suppressed or no data")),
+  lines = grid_lines(sx, "p", c("geography", "site"), "series", "year", "rate", extra = c(lo = "lcl", hi = "ucl", a = "cases"))
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-sex"></div>
+<script>CAN.renderLineGrid('can-sex', window.CAN_SEX);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares cancer incidence among females and males. For all cancers combined, the rates have moved closer together since 2010, as rates among males fell and rates among females rose slightly. Breast, prostate and the gynecologic cancers are left out of the site menu because they occur in only one sex.</p>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Sex is as recorded by the cancer registry. Rates are for all ages, age-adjusted; this dataset does not cross sex with age groups.</p>
+</div>
+</details>
+```
+
+#### Incidence by race and Hispanic ethnicity
+
+<p class="ph-chart-sub">New cases per 100,000 people by race and by Hispanic ethnicity, United States only.</p>
+
+```{r t-race}
+#| results: asis
+race_lab <- c("White" = "White", "Black or African American" = "Black",
+              "American Indian or Alaska Native" = "American Indian/Alaska Native",
+              "Asian or Pacific Islander" = "Asian/Pacific Islander",
+              "Hispanic" = "Hispanic", "Not Hispanic" = "Not Hispanic")
+re <- d %>% filter(geography == "United States", race %in% names(race_lab), age == "Overall", sex == "Overall") %>%
+  mutate(p = if_else(race %in% c("Hispanic", "Not Hispanic"), "eth", "race"), series = unname(race_lab[race]))
+race_style <- list(
+  "White" = list(color = "#2a78d6", dash = "solid"), "Black" = list(color = "#eb6834", dash = "solid"),
+  "American Indian/Alaska Native" = list(color = "#1baf7a", dash = "solid"),
+  "Asian/Pacific Islander" = list(color = "#4a3aa7", dash = "solid"),
+  "Hispanic" = list(color = "#eda100", dash = "solid"), "Not Hispanic" = list(color = "#26323d", dash = "solid")
+)
+emit_can("CAN_RACE", list(
+  cols = 2, panelHeight = 340,
+  unit = list(yTitle = "Cases per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "New cases")),
+  filters = list(list(key = "site", label = "Cancer site", options = site_opts, default = ALL)),
+  seriesOrder = unname(race_lab),
+  seriesStyle = race_style,
+  panels = list(list(id = "race", title = "Race (any ethnicity)", empty = "Suppressed or no data"),
+                list(id = "eth", title = "Hispanic ethnicity (any race)", empty = "Suppressed or no data")),
+  lines = grid_lines(re, "p", c("site"), "series", "year", "rate", extra = c(a = "cases"))
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-race"></div>
+<script>CAN.renderLineGrid('can-race', window.CAN_RACE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares cancer incidence across racial groups and between Hispanic and non-Hispanic people. Differences reflect screening, access to care, risk factors such as smoking, and genetics. This breakdown is available for the United States as a whole only, so it does not change with the State menu.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Race and ethnicity</dt><dd>As recorded by the cancer registry. Race groups include people of any ethnicity, and Hispanic people may be of any race, so the two panels are separate classifications of the same people.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>American Indian/Alaska Native rates are likely underestimated because race is often misclassified in medical records. Asian and Pacific Islander groups are combined, which hides large differences between them.</p>
+</div>
+</details>
+```
+
+## Mortality, US CS
+
+<p class="section-intro">Cancer deaths per 100,000 people, `r m_first`–`r m_last`, from U.S. Cancer Statistics mortality data on CDC WONDER (death certificates, National Vital Statistics System). Mortality data reach a more recent year than incidence because death records are complete sooner than cancer registry data.</p>
+
+#### Cancer mortality by age
+
+<p class="ph-chart-sub">Deaths per 100,000 people by year, for all ages and three age groups. Shaded bands are 95% confidence intervals.</p>
+
+```{r m-age}
+#| results: asis
+emit_can("CAN_MAGE", list(
+  cols = 4, panelHeight = 280, xTitle = "", showCI = TRUE,
+  unit = list(yTitle = "Deaths per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "Deaths")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = site_opts, default = ALL)
+  ),
+  seriesOrder = unname(age_lab), seriesStyle = style_map(age_col),
+  panels = lapply(names(age_lab), function(a) list(id = a, title = unname(age_lab[a]), empty = "Suppressed or no data")),
+  lines = grid_lines(mby_age, "age", c("geography", "site"), "series", "year", "rate",
+                     extra = c(lo = "lcl", hi = "ucl", a = "deaths"))
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-mage"></div>
+<script>CAN.renderLineGrid('can-mage', window.CAN_MAGE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart shows how often people die of cancer in each age group, and how that has changed since 2018. As with incidence, death rates rise steeply with age, so each panel has its own y axis. Use <strong>State</strong> and <strong>Cancer site</strong> to change what is shown.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Rate</dt><dd>Deaths with cancer as the underlying cause per 100,000 people, age-adjusted to the 2000 U.S. standard population (within each age group for the age panels).</dd>
+<dt>Cancer site</dt><dd>The site of the cancer coded as the underlying cause of death, grouped the same way as the incidence sites. Female breast, corpus uteri and cervix uteri rates are per 100,000 females; prostate per 100,000 males.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Rates based on fewer than 16 deaths are suppressed, as are some larger cells so that the suppressed ones cannot be worked out from the others; suppressed years are left out. Because few children and teens die of most cancers, their deaths are suppressed for most sites, and ages 20-49 are then suppressed too (otherwise they could be worked out from all ages minus ages 50+), even for the United States as a whole. Cause of death comes from the death certificate, which can name the wrong primary site, especially for cancers that have spread (liver and other digestive cancers, for example).</p>
+</div>
+</details>
+```
+
+#### Incidence and mortality by cancer site
+
+<p class="ph-chart-sub">New cases and deaths per 100,000 people for each cancer site. Each panel has its own scale; the gap between the two lines shows how many people diagnosed with that cancer survive it.</p>
+
+```{r m-inc-mort}
+#| results: asis
+im <- bind_rows(
+  by_age %>% transmute(geography, site, age, year, rate, n = cases, series = "Incidence"),
+  mby_age %>% transmute(geography, site, age, year, rate, n = deaths, series = "Mortality")
+)
+im_order <- im %>% filter(geography == "United States", age == "Overall", series == "Mortality", year == m_last) %>%
+  arrange(desc(rate)) %>% pull(site)
+im_order <- c(ALL, setdiff(c(im_order, site_opts), ALL)) %>% unique()
+emit_can("CAN_IM", list(
+  cols = 4, panelHeight = 200,
+  unit = list(yTitle = "Per 100,000", unit = " per 100,000", decimals = 1),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "age", label = "Age", default = "Overall",
+         options = lapply(names(age_lab), function(a) list(value = a, label = unname(age_lab[a]))))
+  ),
+  seriesOrder = c("Incidence", "Mortality"),
+  seriesLabels = list(Incidence = "Incidence (new cases)", Mortality = "Mortality (deaths)"),
+  seriesStyle = list(Incidence = list(color = "#2a78d6", dash = "solid"), Mortality = list(color = "#eb6834", dash = "solid")),
+  panels = lapply(im_order, function(s) list(id = s, title = s, empty = "Suppressed or no data",
+                                             xRange = c(first_year - 0.5, m_last + 0.5))),
+  lines = grid_lines(im, "site", c("geography", "age"), "series", "year", "rate")
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-im"></div>
+<script>CAN.renderLineGrid('can-im', window.CAN_IM);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart puts new cases and deaths for each cancer on the same scale. When the two lines are close together, as for pancreatic and liver cancer, most people diagnosed die of the disease; when they are far apart, as for thyroid, prostate, breast and melanoma, most survive. Falling death rates alongside flat or rising incidence usually reflect earlier detection and better treatment. Panels are sorted by the national death rate in `r m_last`.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Incidence</dt><dd>New invasive cancers per 100,000 people (`r first_year`–`r last_year`), from cancer registries.</dd>
+<dt>Mortality</dt><dd>Deaths with the cancer as the underlying cause per 100,000 people (`r m_first`–`r m_last`), from death certificates.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>The ratio of deaths to new cases in a year is not a survival rate: people who die in a year were mostly diagnosed in earlier years. Case and death counts are on the age charts above and on the Incidence tab.</p>
+</div>
+</details>
+```
+
+#### Mortality by cancer site and age
+
+<p class="ph-chart-sub">Deaths per 100,000 people for each cancer site, in the selected state and year. Each age group has its own scale.</p>
+
+```{r m-sites}
+#| results: asis
+emit_can("CAN_MSITES", list(
+  title = "{geography}, {year}", countLabel = "Deaths",
+  subtitle = "Deaths per 100,000. Hover over a bar for its confidence interval and number of deaths.",
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "year", label = "Year", type = "slider", options = m_years, default = m_last)
+  ),
+  labels = setdiff(site_opts, ALL),
+  panels = lapply(c("0-19", "20-49", "50+"), function(a) list(id = a, title = unname(age_lab[a]), color = unname(age_col[age_lab[a]]))),
+  table = mby_age %>%
+    filter(age != "Overall", site != ALL) %>%
+    transmute(geography, year, panel = age, label = site, value = rate, lcl, ucl, cases = deaths)
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-msites"></div>
+<script>CAN.renderBars('can-msites', window.CAN_MSITES);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart ranks cancer sites by death rate in each age group. Of the sites shown, leukemias cause the most cancer deaths among children and teens. Among adults 50 and older, lung cancer causes the most deaths nationally and in most states, even though breast and prostate cancer are diagnosed more often. Use <strong>State</strong> and the <strong>Year</strong> slider to compare places and years.</p>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Sites with fewer than 16 deaths in the selected state, year and age group are suppressed and listed under the panel. For most sites, deaths among children and teens are suppressed, and so ages 20-49 are suppressed as well (they could otherwise be worked out from all ages minus ages 50+), even for the United States. Brain cancer is not one of the sites shown. Each panel has its own scale.</p>
+</div>
+</details>
+```
+
+#### Mortality by sex
+
+<p class="ph-chart-sub">Deaths per 100,000 people by sex, all ages. Shaded bands are 95% confidence intervals.</p>
+
+```{r m-sex}
+#| results: asis
+msx <- dm %>% filter(age == "Overall", race == "Overall", sex %in% c("Female", "Male"), site %in% sex_sites) %>%
+  mutate(p = "sex", series = sex)
+emit_can("CAN_MSEX", list(
+  cols = 1, panelHeight = 360, showCI = TRUE,
+  unit = list(yTitle = "Deaths per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "Deaths")),
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = sex_sites, default = ALL)
+  ),
+  seriesOrder = c("Female", "Male"),
+  seriesStyle = list(Female = list(color = "#e34948", dash = "solid"), Male = list(color = "#2a78d6", dash = "solid")),
+  panels = list(list(id = "sex", title = "Mortality by sex, age-adjusted", empty = "Suppressed or no data")),
+  lines = grid_lines(msx, "p", c("geography", "site"), "series", "year", "rate", extra = c(lo = "lcl", hi = "ucl", a = "deaths"))
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-msex"></div>
+<script>CAN.renderLineGrid('can-msex', window.CAN_MSEX);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares cancer death rates among females and males. Nationally, males die of cancer at higher rates than females for every site shared by both sexes except thyroid cancer. Breast, prostate and the gynecologic cancers are left out of the site menu because they occur in only one sex.</p>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Sex is as recorded on the death certificate. Rates are for all ages, age-adjusted; this dataset does not cross sex with age groups.</p>
+</div>
+</details>
+```
+
+#### Mortality by race and Hispanic ethnicity
+
+<p class="ph-chart-sub">Deaths per 100,000 people by race and by Hispanic ethnicity, United States only.</p>
+
+```{r m-race}
+#| results: asis
+mre <- dm %>% filter(geography == "United States", race %in% names(race_lab), age == "Overall", sex == "Overall") %>%
+  mutate(p = if_else(race %in% c("Hispanic", "Not Hispanic"), "eth", "race"), series = unname(race_lab[race]))
+emit_can("CAN_MRACE", list(
+  cols = 2, panelHeight = 340,
+  unit = list(yTitle = "Deaths per 100,000", unit = " per 100,000", decimals = 1),
+  noteFields = list(list(key = "a", label = "Deaths")),
+  filters = list(list(key = "site", label = "Cancer site", options = site_opts, default = ALL)),
+  seriesOrder = unname(race_lab), seriesStyle = race_style,
+  panels = list(list(id = "race", title = "Race (any ethnicity)", empty = "Suppressed or no data"),
+                list(id = "eth", title = "Hispanic ethnicity (any race)", empty = "Suppressed or no data")),
+  lines = grid_lines(mre, "p", c("site"), "series", "year", "rate", extra = c(a = "deaths"))
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-mrace"></div>
+<script>CAN.renderLineGrid('can-mrace', window.CAN_MRACE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares cancer death rates across racial groups and between Hispanic and non-Hispanic people. Black Americans have the highest cancer death rate for all cancers combined, even though their incidence is close to that of White Americans, which points to differences in stage at diagnosis and access to treatment. This breakdown is available for the United States only.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Race and ethnicity</dt><dd>As recorded on the death certificate, usually by the funeral director from information given by family. Race groups include people of any ethnicity, and Hispanic people may be of any race.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>American Indian/Alaska Native and Asian/Pacific Islander death rates are likely underestimated because race is often misreported on death certificates.</p>
+</div>
+</details>
+```
+
+## Geography, State Cancer Profiles + US CS
+
+<p class="section-intro">How cancer differs from place to place. State incidence (`r first_year`–`r last_year`) and death rates (`r m_first`–`r m_last`) come from U.S. Cancer Statistics on CDC WONDER. County incidence comes from <a href="https://statecancerprofiles.cancer.gov/">State Cancer Profiles</a>, a joint NCI and CDC site built on the same registry data, averaged over five years so that small counties have enough cases for a stable rate.</p>
+
+#### How states compare
+
+<p class="ph-chart-sub">Each dot is one state's age-adjusted incidence or death rate in the selected year; the dashed line is the U.S. rate. The last row shows each state's change since the first year.</p>
+
+```{r s-swarm}
+#| results: asis
+swarm_measures <- list(); swarm_nat <- list()
+swarm_src <- list(
+  incidence = list(r = by_age, c = by_age_chg, base = first_year, what = "Cases"),
+  mortality = list(r = mby_age, c = mby_age_chg, base = m_first, what = "Deaths")
+)
+for (ms in names(swarm_src)) {
+  S <- swarm_src[[ms]]
+  st_rate <- S$r %>% filter(fips != "00"); st_nat <- S$r %>% filter(fips == "00")
+  chg_all <- S$c %>% filter(age == "Overall")
+  for (s in site_opts) {
+    for (a in names(age_lab)) {
+      id <- paste(ms, s, a, sep = "|")
+      swarm_measures[[length(swarm_measures) + 1]] <- build_measure_entry(
+        st_rate %>% filter(site == s, age == a) %>% transmute(loc = unname(fips2abbr[fips]), t = year, value = rate),
+        id = id, label = unname(age_lab[a]), unit = "per 100,000", sub = paste(S$what, "per 100,000, age-adjusted"),
+        tags = list(measure = ms, site = s, age = a))
+      n <- st_nat %>% filter(site == s, age == a)
+      swarm_nat[[id]] <- as.list(setNames(n$rate, n$year))
+    }
+    id <- paste(ms, s, "change", sep = "|")
+    e <- build_measure_entry(
+      chg_all %>% filter(site == s, fips != "00") %>% transmute(loc = unname(fips2abbr[fips]), t = year, value = chg),
+      id = id, label = paste("All ages: change since", S$base), sub = paste("Percent change in the age-adjusted rate compared with", S$base),
+      tags = list(measure = ms, site = s, age = "change"))
+    e$suffix <- "%"; e$signed <- TRUE; e$zeroLine <- TRUE
+    swarm_measures[[length(swarm_measures) + 1]] <- e
+    n <- chg_all %>% filter(site == s, fips == "00")
+    swarm_nat[[id]] <- as.list(setNames(n$chg, n$year))
+  }
+}
+measure_filter <- list(key = "measure", label = "Measure", type = "toggle", default = "incidence",
+                       options = list(list(value = "incidence", label = "Incidence"), list(value = "mortality", label = "Mortality")))
+emit_can("CAN_SWARM", list(
+  rowHeight = 120, nationalLabel = "United States", nationalShort = "U.S.",
+  defaultTime = last_year,
+  filters = list(measure_filter, list(key = "site", label = "Cancer site", options = site_opts, default = ALL)),
+  national = swarm_nat, measures = swarm_measures
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-swarm"></div>
+<script>CAN.renderBeeswarm('can-swarm', window.CAN_SWARM);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart shows how widely states differ in cancer incidence and mortality. Each dot is one state, and the dashed line is the U.S. rate. Use <strong>Measure</strong> to switch between new cases and deaths, <strong>Highlight state</strong> to find one state in every row (this also sets the state for the other charts on the page), the slider to step through years, and <strong>Cancer site</strong> to change the cancer. Each row has its own scale.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Rate</dt><dd>New cases (incidence, `r first_year`–`r last_year`) or deaths (mortality, `r m_first`–`r m_last`) per 100,000 people, age-adjusted to the 2000 U.S. standard population (within each age group for the age rows).</dd>
+<dt>Change since the first year</dt><dd>(rate in the year / rate in the first year - 1) x 100, for all ages. The first year is `r first_year` for incidence and `r m_first` for mortality.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>States whose rate is suppressed in a year and age group (fewer than 16 cases or deaths, or suppressed so that other suppressed cells cannot be worked out) are left out of that row. Differences in incidence between states partly reflect screening and diagnosis practices, and registry completeness, as well as differences in risk.</p>
+</div>
+</details>
+```
+
+#### Map by state or county
+
+```{r s-map}
+#| results: asis
+map_measures <- lapply(Filter(function(m) m$tags$age != "change", swarm_measures), function(m) {
+  m$label <- paste0(m$tags$site, " ", m$tags$measure, ", ", tolower(m$label)); m
+})
+emit_can("CAN_MAP", list(
+  height = 480,
+  filters = list(
+    measure_filter,
+    list(key = "site", label = "Cancer site", options = site_opts, default = ALL),
+    list(key = "age", label = "Age", options = lapply(names(age_lab), function(a) list(value = a, label = unname(age_lab[a]))), default = "Overall")
+  ),
+  measures = map_measures
+))
+```
+
+```{r scp-data}
+#| include: false
+# State Cancer Profiles (NCI and CDC), ingested by PopHIVE/state-cancer-profiles.
+scp <- arrow::read_parquet(scp_file("data/incidence_county.parquet"))
+scp_rf <- arrow::read_parquet(scp_file("data/screening_risk_factors_state.parquet"))
+scp_info <- jsonlite::fromJSON(scp_file("measure_info.json"), simplifyVector = FALSE)
+scp_end <- as.integer(substr(max(scp$time), 1, 4))
+scp_period <- paste0(scp_end - 4, "–", scp_end)
+
+# Sites: all but in situ breast and the under-15 childhood group (the
+# under-20 group is kept). Sex-specific sites use their one sex.
+scp_lab <- function(s) {
+  s <- gsub(" & ", " and ", s)
+  recode(s, "All Cancer Sites" = ALL, "Bladder" = "Urinary bladder", "Brain and ONS" = "Brain and other nervous system",
+         "Breast (Female)" = "Female breast", "Cervix" = "Cervix uteri",
+         "Childhood (Ages <20, All Sites)" = "Childhood cancers (ages 0-19)",
+         "Uterus (Corpus and Uterus, NOS)" = "Uterus (corpus and NOS)",
+         # Same names as the U.S. Cancer Statistics sites elsewhere on the page.
+         "Colon and Rectum" = "Colon and rectum", "Kidney and Renal Pelvis" = "Kidney and renal pelvis",
+         "Leukemia" = "Leukemias", "Liver and Bile Duct" = "Liver and bile duct",
+         "Lung and Bronchus" = "Lung and bronchus", "Melanoma of the Skin" = "Melanoma of the skin",
+         "Non-Hodgkin Lymphoma" = "Non-Hodgkin lymphoma", "Oral Cavity and Pharynx" = "Oral cavity and pharynx")
+}
+cty <- scp %>%
+  filter(nchar(geography) == 5, race_ethnicity == "Overall",
+         !cancer_site %in% c("Breast (Female in situ)", "Childhood (Ages <15, All Sites)")) %>%
+  mutate(site = scp_lab(cancer_site))
+site_sex <- cty %>% filter(breakdown == "overall") %>% distinct(site, sex) %>%
+  group_by(site) %>% summarise(sex = if ("Overall" %in% sex) "Overall" else first(sex), .groups = "drop")
+cty <- cty %>% semi_join(site_sex, by = c("site", "sex"))
+scp_us <- scp %>% filter(geography == "00", race_ethnicity == "Overall") %>% mutate(site = scp_lab(cancer_site)) %>%
+  semi_join(site_sex, by = c("site", "sex"))
+scp_sites <- c(ALL, sort(setdiff(unique(cty$site), ALL)))
+
+# County order and labels for the map (PH_GEO_COUNTY).
+cty_geo <- cty %>% filter(breakdown == "overall", site == ALL) %>%
+  distinct(geography, .keep_all = TRUE) %>% arrange(geography) %>%
+  transmute(loc = geography,
+            label = if_else(geography_crosswalked == 1, paste0(geography_name, " (estimated from former counties)"), geography_name),
+            ru = rural_urban)
+state_fips_map <- as.list(setNames(names(fips2name), unname(fips2name)))
+
+# Each state's lon/lat box (padded), for zooming the county map. Alaska's
+# Aleutians cross the 180th meridian, so its box is set by hand and leaves out
+# the westernmost islands.
+shapes_sf <- sf::st_read("counties_2023.json", quiet = TRUE)
+shapes_sf$st <- substr(shapes_sf$id, 1, 2)
+state_box <- lapply(split(shapes_sf, shapes_sf$st), function(s) {
+  b <- sf::st_bbox(s); px <- (b[["xmax"]] - b[["xmin"]]) * .04; py <- (b[["ymax"]] - b[["ymin"]]) * .04
+  list(lon = I(round(c(b[["xmin"]] - px, b[["xmax"]] + px), 2)), lat = I(round(c(b[["ymin"]] - py, b[["ymax"]] + py), 2)))
+})
+state_box[["02"]] <- list(lon = I(c(-180, -129.5)), lat = I(c(51, 71.6)))
+
+cty_entry <- function(df, us, col, id, label, sub, unit, tags, notes = NULL, suffix = "", decimals = 1,
+                      scale = "seq", signed = FALSE) {
+  v <- df[[col]][match(cty_geo$loc, df$geography)]
+  e <- list(id = id, label = label, sub = sub, unit = unit, decimals = decimals, times = I(scp_period),
+            z = list(rnd(v, decimals)), tags = tags, scale = scale)
+  if (nzchar(suffix)) e$suffix <- suffix
+  if (signed) e$signed <- TRUE
+  # Clip the color range so a few extreme small counties do not wash out the rest.
+  if (scale == "div") {
+    q <- max(abs(quantile(v, c(.05, .95), na.rm = TRUE))); e$zmin <- -q; e$zmax <- q
+  } else {
+    q <- quantile(v, c(.02, .98), na.rm = TRUE); e$zmin <- unname(q[1]); e$zmax <- unname(q[2])
+  }
+  uv <- us[[col]]
+  if (length(uv) && !is.na(uv[1])) e$national <- paste0(if (signed && uv[1] > 0) "+" else "", format(uv[1], nsmall = decimals), suffix, if (nzchar(suffix)) "" else paste0(" ", unit))
+  e$notes <- lapply(notes, function(n) {
+    out <- list(label = n$label, decimals = n$decimals, z = list(rnd(df[[n$col]][match(cty_geo$loc, df$geography)], n$decimals)))
+    if (!is.null(n$col2)) out$z2 <- list(rnd(df[[n$col2]][match(cty_geo$loc, df$geography)], n$decimals))
+    if (!is.null(n$suffix)) out$suffix <- n$suffix
+    out
+  })
+  e
+}
+
+cty_age_lab <- c("Overall" = "all ages", "<50" = "ages under 50", "50+" = "ages 50 and older")
+cty_measures <- list()
+for (s in scp_sites) {
+  sx <- site_sex$sex[site_sex$site == s]
+  per <- if (sx == "Female") "per 100,000 females" else if (sx == "Male") "per 100,000 males" else "per 100,000"
+  for (a in names(cty_age_lab)) {
+    df <- cty %>% filter(site == s, if (a == "Overall") breakdown == "overall" else breakdown == "age" & age == a)
+    if (!nrow(df) || all(is.na(df$rate))) next
+    us <- scp_us %>% filter(site == s, if (a == "Overall") breakdown == "overall" else breakdown == "age" & age == a)
+    cty_measures[[length(cty_measures) + 1]] <- cty_entry(
+      df, us, "rate", paste(s, "rate", a), paste0(s, ", new cases ", per, ", ", cty_age_lab[a]),
+      paste0("Average annual age-adjusted rate, ", scp_period, "."), "per 100,000",
+      tags = list(site = s, cm = "rate", age = a),
+      notes = list(list(label = "New cases per year", col = "avg_annual_count", decimals = 0)))
+  }
+  df <- cty %>% filter(site == s, breakdown == "overall")
+  if (any(!is.na(df$trend_aapc))) {
+    cty_measures[[length(cty_measures) + 1]] <- cty_entry(
+      df, scp_us %>% filter(site == s, breakdown == "overall"), "trend_aapc", paste(s, "trend"),
+      paste0(s, ", recent 5-year trend in incidence, all ages"),
+      "Average annual percent change in the age-adjusted rate over the most recent 5 years. Blue = falling, red = rising.",
+      "% per year", tags = list(site = s, cm = "trend"), suffix = "%", scale = "div", signed = TRUE,
+      notes = list(list(label = "95% CI", col = "trend_aapc_lci", col2 = "trend_aapc_uci", decimals = 1, suffix = "%")))
+  }
+  df <- cty %>% filter(site == s, breakdown == "stage", stage == "Late")
+  if (nrow(df) && any(!is.na(df$pct_late_stage))) {
+    cty_measures[[length(cty_measures) + 1]] <- cty_entry(
+      df, scp_us %>% filter(site == s, breakdown == "stage", stage == "Late"), "pct_late_stage", paste(s, "late"),
+      paste0(s, ", share of new cases diagnosed at a late stage"),
+      paste0("Percent of staged cases diagnosed at the regional or distant stage, ", scp_period, "."),
+      "% of cases", tags = list(site = s, cm = "late"), suffix = "%")
+  }
+}
+```
+
+```{r scp-map}
+#| results: asis
+emit_json("PH_GEO_COUNTY", list(locs = I(cty_geo$loc), labels = I(cty_geo$label), ru = I(cty_geo$ru),
+                                stateFips = state_fips_map, stateBox = state_box))
+cat("<script>\nwindow.PH_COUNTY_SHAPES = ", paste(readLines("counties_2023.json", warn = FALSE), collapse = ""), ";\n</script>\n", sep = "")
+emit_can("CAN_CTY", list(
+  geo = "county", height = 560,
+  note = "Grey = suppressed (fewer than 16 cases) or not published. Colors stop at the 2nd and 98th percentiles of counties, so the most extreme counties share the end colors.",
+  missingTitle = "Not available for this cancer site",
+  missingText = "State Cancer Profiles does not publish this measure for this cancer site (no age groups for childhood cancers; late stage for 18 sites only).",
+  filters = list(
+    list(key = "geography", label = "State", options = geo_choices, default = "United States"),
+    list(key = "site", label = "Cancer site", options = scp_sites, default = ALL),
+    list(key = "cm", label = "Show", type = "toggle", default = "rate",
+         options = list(list(value = "rate", label = "Rate"), list(value = "trend", label = "5-year trend"),
+                        list(value = "late", label = "Late stage"))),
+    list(key = "age", label = "Age", default = "Overall", showWhen = list(cm = "rate"),
+         options = list(list(value = "Overall", label = "All ages"), list(value = "<50", label = "Under 50"),
+                        list(value = "50+", label = "50 and older")))
+  ),
+  measures = cty_measures
+))
+```
+
+<p class="ph-chart-sub">States: incidence or death rates for a single year, U.S. Cancer Statistics. Counties: average annual incidence, `r scp_period`, State Cancer Profiles.</p>
+
+```{=html}
+<div class="ph-controls">
+  <span class="ph-control">Map:<span class="ph-toggle" id="geo-level" role="group" aria-label="Map level">
+    <button type="button" data-value="state" class="active" aria-pressed="true">State</button>
+    <button type="button" data-value="county" aria-pressed="false">County</button>
+  </span></span>
+</div>
+<div id="geo-level-state">
+<div class="ph-card" id="can-map"></div>
+<script>CAN.renderChoropleth('can-map', window.CAN_MAP);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This map shows the age-adjusted incidence or death rate in each state for the selected cancer site, age group and year. Darker states have higher rates. The color scale is set by the values in the year shown, so the same color can mean different rates in different years. Switch <strong>Map</strong> to <strong>County</strong> for county incidence.</p>
+</details>
+</div>
+<div id="geo-level-county" style="display:none">
+<div class="ph-card" id="can-cty"></div>
+<script>CAN.renderChoropleth('can-cty', window.CAN_CTY);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This map shows how cancer incidence varies from county to county. County data are incidence only; State Cancer Profiles does not publish county death rates in this dataset, and its cancer sites differ slightly from the state map's. Pick a <strong>State</strong> to zoom in on its counties (this also sets the state for the other charts on the page). <strong>Show</strong> switches between the rate, the recent trend in the rate, and the share of cancers found at a late stage; <strong>Age</strong> splits the rate into adults under 50 and 50 and older. Hover over a county for its value and number of cases (or, for the trend, its confidence interval).</p>
+<p>The data come from State Cancer Profiles (National Cancer Institute and CDC), ingested by PopHIVE (<a href="https://github.com/PopHIVE/state-cancer-profiles">PopHIVE/state-cancer-profiles</a>).</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Rate</dt><dd>Average annual new invasive cancers per 100,000 people, `r scp_period`, age-adjusted to the 2000 U.S. standard population. Female breast, cervix, ovary and uterus are per 100,000 females; prostate per 100,000 males. The U.S. value in the subtitle combines the SEER and NPCR registries.</dd>
+<dt>5-year trend</dt><dd>Average annual percent change (AAPC) in the age-adjusted rate over the most recent five years of data. The hover shows its 95% confidence interval; when the interval includes zero, the trend is considered stable.</dd>
+<dt>Late stage</dt><dd>Cases diagnosed at the regional or distant stage, as a percent of all staged cases, for the 18 sites where stage is published.</dd>
+<dt>Rural / urban</dt><dd>The county's classification on State Cancer Profiles.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Counties with fewer than 16 cases over the five years, and counties in states or registries that do not release county data for a group, are grey. Rates in small counties rest on few cases and have wide confidence intervals; compare them with care. The five years include 2020, when many diagnoses were delayed. Connecticut is shown by its nine planning regions. State Cancer Profiles still reports Connecticut's eight former counties, so each planning region's values are estimated from the former counties it overlaps, using the share of each county's towns in the region (<a href="https://github.com/PopHIVE/us-rates/blob/main/geography-crosswalk.json">PopHIVE/us-rates crosswalk</a>): cases are split by those shares and recombined into a rate and a late-stage percent, and the trend is the former counties' trends averaged, weighted by their share of cases. These assume cases are spread evenly within each former county, and the Connecticut trends have no confidence interval. County outlines: U.S. Census Bureau 2023 cartographic boundaries.</p>
+</div>
+</details>
+</div>
+<script>
+// State / county map switch. The hidden map was drawn at zero width, so
+// resize it once it is shown.
+document.getElementById('geo-level').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var lvl = b.getAttribute('data-value');
+  this.querySelectorAll('button').forEach(function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+  ['state', 'county'].forEach(function (l) { document.getElementById('geo-level-' + l).style.display = l === lvl ? '' : 'none'; });
+  var map = document.getElementById(lvl === 'state' ? 'can-map-map' : 'can-cty-map');
+  if (window.Plotly && map && map.data) Plotly.Plots.resize(map);
+  window.dispatchEvent(new Event('resize'));
+});
+</script>
+```
+
+
+## Comparison with SEER and Epic
+
+```{r cmp-data}
+#| include: false
+seer <- read.csv(file.path(CMP, "seer_incidence.csv"), colClasses = c(site_code = "character"))
+epic <- read.csv(file.path(CMP, "epic_research_cancer_rates.csv"))
+seer_max <- max(seer$year)
+epic_range <- range(as.Date(epic$quarter_start))
+quarter_lab <- function(dt) paste0(format(dt, "%Y"), " Q", (as.integer(format(dt, "%m")) - 1) %/% 3 + 1)
+
+# Age groups shared across the three sources. The bands do not line up
+# exactly, so every series names its own band.
+groups <- list(
+  all   = list(label = "All ages", wonder = "Overall",
+               seer = c("All Ages" = "all ages"), epic = c("18-85+" = "ages 18 and older")),
+  child = list(label = "Children and teens", wonder = "0-19",
+               seer = c("Ages < 20" = "ages under 20"), epic = character()),
+  young = list(label = "Younger adults", wonder = "20-49",
+               seer = c("Ages < 50" = "ages under 50"),
+               epic = c("18-34" = "ages 18-34", "35-44" = "ages 35-44", "45-54" = "ages 45-54")),
+  older = list(label = "Older adults", wonder = "50+",
+               seer = c("Ages 50-64" = "ages 50-64", "Ages 65-74" = "ages 65-74", "Ages 75+" = "ages 75+"),
+               epic = c("55-64" = "ages 55-64", "65-74" = "ages 65-74", "75-84" = "ages 75-84", "85+" = "ages 85+"))
+)
+wonder_band <- c("Overall" = "all ages", "0-19" = "ages 0-19", "20-49" = "ages 20-49", "50+" = "ages 50+")
+seer_site <- setNames(site_tbl$site, site_tbl$seer)
+epic_site <- setNames(site_tbl$site, site_tbl$epic)[!is.na(site_tbl$epic)]
+epic_sites <- unname(epic_site)
+
+cmp_pop <- bind_rows(lapply(names(groups), function(g) {
+  G <- groups[[g]]
+  bind_rows(
+    by_age %>% filter(geography == "United States", age == G$wonder) %>%
+      transmute(site, agegrp = g, year, value = rate, n = cases,
+                series = paste0("CDC WONDER / USCS (", wonder_band[age], ")")),
+    seer %>% filter(year >= first_year, site_code %in% names(seer_site), age_range %in% names(G$seer)) %>%
+      transmute(site = unname(seer_site[site_code]), agegrp = g, year, value = rate, n = count,
+                series = paste0("SEER (", G$seer[age_range], ")"))
+  )
+})) %>% filter(!is.na(value)) %>% mutate(p = "pop")
+
+cmp_epic <- bind_rows(lapply(names(groups), function(g) {
+  G <- groups[[g]]
+  if (!length(G$epic)) return(NULL)
+  epic %>% filter(age %in% names(G$epic), cancer_type %in% names(epic_site)) %>%
+    transmute(site = unname(epic_site[cancer_type]), agegrp = g,
+              em = if_else(measure == "New cancer diagnoses", "all", "advanced"),
+              x = as.character(as.Date(quarter_start)), value,
+              series = paste0("Epic Cosmos (", G$epic[age], ")"))
+})) %>% mutate(p = "epic")
+
+ser_order <- unique(c(
+  unlist(lapply(groups, function(G) paste0("CDC WONDER / USCS (", wonder_band[G$wonder], ")"))),
+  unlist(lapply(groups, function(G) paste0("SEER (", G$seer, ")"))),
+  unlist(lapply(groups, function(G) paste0("Epic Cosmos (", G$epic, ")")))
+))
+ser_style <- list()
+for (G in groups) {
+  ser_style[[paste0("CDC WONDER / USCS (", wonder_band[G$wonder], ")")]] <- list(color = "#2a78d6", dash = "solid")
+  dashes <- c("solid", "dash", "dot")
+  for (i in seq_along(G$seer)) ser_style[[paste0("SEER (", G$seer[i], ")")]] <- list(color = "#eb6834", dash = dashes[i])
+  ecol <- c("#1baf7a", "#4a3aa7", "#e87ba4", "#eda100")
+  for (i in seq_along(G$epic)) ser_style[[paste0("Epic Cosmos (", G$epic[i], ")")]] <- list(color = ecol[i], dash = "solid")
+}
+```
+
+<p class="section-intro">Cancer incidence from three sources that count cancers differently. U.S. Cancer Statistics (shown on the other tabs, via CDC WONDER) and SEER both count new cancers among everyone living in an area, so their rates can be compared directly. Epic Research counts new diagnoses among patients seen in health systems that use Epic, so its rates are on a different scale; compare its trends, not its levels.</p>
+
+<table class="src-table">
+<thead><tr><th>Source</th><th>Who is counted</th><th>Rate</th><th>Years</th><th>Geography and groups</th></tr></thead>
+<tbody>
+<tr><td><strong>CDC WONDER / U.S. Cancer Statistics</strong></td><td>All new invasive cancers reported to central cancer registries, covering the whole U.S. population</td><td>Cases per 100,000 people per year, age-adjusted</td><td>`r first_year`–`r last_year`</td><td>U.S. and states; age, sex, race and ethnicity</td></tr>
+<tr><td><strong>SEER</strong> (NCI, via SEER*Explorer)</td><td>All new cancers in the SEER registry areas, about half of the U.S. population</td><td>Cases per 100,000 people per year, age-adjusted, observed (not delay-adjusted)</td><td>`r first_year`–`r seer_max` shown (from 2000 available)</td><td>SEER areas combined; age groups</td></tr>
+<tr><td><strong>Epic Research</strong> (Epic Cosmos)</td><td>Patients with an in-person visit in the quarter at health systems that use Epic; adults 18 and older</td><td>Patients with a first-ever cancer diagnosis per 100,000 patients seen, per quarter, not age-adjusted</td><td>`r quarter_lab(epic_range[1])`–`r quarter_lab(epic_range[2])`</td><td>Health systems combined; adult age groups; 5 cancer types</td></tr>
+</tbody>
+</table>
+
+#### Incidence trends by source
+
+<p class="ph-chart-sub">Left: CDC WONDER and SEER, new cases per 100,000 people per year. Right: Epic Research, new diagnoses per 100,000 patients per quarter. Each line names its own age band.</p>
+
+```{r cmp-trend}
+#| results: asis
+cmp_lines <- c(
+  grid_lines(cmp_pop, "p", c("site", "agegrp"), "series", "year", "value", extra = c(a = "n")),
+  grid_lines(cmp_epic, "p", c("site", "agegrp", "em"), "series", "x", "value")
+)
+emit_can("CAN_CMP", list(
+  cols = 2, panelHeight = 400,
+  noteFields = list(list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "site", label = "Cancer site", options = site_opts, default = ALL),
+    list(key = "agegrp", label = "Age group", default = "all",
+         options = lapply(names(groups), function(g) list(value = g, label = groups[[g]]$label))),
+    list(key = "em", label = "Epic measure", type = "toggle", default = "all",
+         options = list(list(value = "all", label = "All new diagnoses"), list(value = "advanced", label = "Advanced at diagnosis")))
+  ),
+  seriesOrder = ser_order, seriesStyle = ser_style,
+  panels = list(
+    list(id = "pop", title = "Population-based registries", sub = "New cases per 100,000 people per year, age-adjusted",
+         yTitle = "Cases per 100,000 people", unit = " per 100,000", decimals = 1, xRange = c(first_year - 0.5, seer_max + 0.5),
+         empty = "No data for this selection"),
+    list(id = "epic", title = "Epic Research (Epic Cosmos)", sub = "New diagnoses per 100,000 patients per quarter",
+         yTitle = "Per 100,000 patients", unit = " per 100,000 patients", decimals = 1, xType = "date",
+         empty = "Epic Research tracks adults only, for all cancers and breast, cervical, colorectal, lung and prostate cancer")
+  ),
+  lines = cmp_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-cmp"></div>
+<script>CAN.renderLineGrid('can-cmp', window.CAN_CMP);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart puts the three sources side by side. CDC WONDER (U.S. Cancer Statistics) and SEER should agree closely, because both are population-based cancer registries and SEER is part of U.S. Cancer Statistics; small gaps come from SEER covering only some areas. Epic Research is on its own scale because it counts patients who visited a health system, not everyone in an area, and it reports each quarter instead of each year. Its data start in late 2021, so it extends the registry trends to the present rather than overlapping them.</p>
+<p>Use <strong>Age group</strong> to compare younger or older people; the age bands differ between sources, and each line names its own. <strong>Epic measure</strong> switches the Epic panel between all new cancer diagnoses and cancers that were already advanced when first diagnosed.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>CDC WONDER / USCS</dt><dd>New invasive cancers per 100,000 people, age-adjusted to the 2000 U.S. standard population. National data, the same as on the other tabs.</dd>
+<dt>SEER</dt><dd>NCI's Surveillance, Epidemiology, and End Results Program, from SEER*Explorer's "Recent Trends" for SEER incidence: observed (not delay-adjusted) rates per 100,000, age-adjusted to the 2000 U.S. standard population, all races and stages. Sex-specific sites use the female (breast, corpus and uterus NOS, cervix) or male (prostate) population. SEER's colon and rectum includes the appendix, and its uterine site includes uterus NOS.</dd>
+<dt>Epic Research</dt><dd>Patients with a first cancer diagnosis of the given type (ICD-10-CM C00-C96, with no earlier diagnosis of that type) per 100,000 patients with an in-person visit in the same quarter, from Epic Research's Adult Cancer Incidence data tracker. Only health system departments that contributed data for the whole period are included. Advanced = a metastatic diagnosis, or stage 4, within 3 months of the first diagnosis.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Epic's rates are not comparable in size to the registry rates: its denominator is patients who had a visit, who are older and sicker than the general population, it is not age-adjusted, and a quarterly rate cannot simply be multiplied by four to get an annual one. Epic's 18-and-older line also leaves out children. SEER covers about half of the U.S. population, which differs somewhat from the nation in age, race and region. The registry series end in `r last_year` (CDC WONDER) and `r seer_max` (SEER) because registry data take about two years to complete. Epic does not say whether its breast, cervical and prostate rates use a sex-specific denominator.</p>
+</div>
+</details>
+```
+
+#### Registry rates compared, `r last_year`
+
+<p class="ph-chart-sub">CDC WONDER and SEER rates for the same site and age group in `r last_year`, and the ratio between them.</p>
+
+```{r cmp-table}
+#| results: asis
+both <- by_age %>% filter(geography == "United States", year == last_year) %>%
+  select(site, age, wonder = rate) %>%
+  inner_join(
+    seer %>% filter(year == last_year, site_code %in% names(seer_site),
+                    age_range %in% c("All Ages", "Ages < 20")) %>%
+      transmute(site = unname(seer_site[site_code]), age = recode(age_range, "All Ages" = "Overall", "Ages < 20" = "0-19"), seer = round(rate, 1)),
+    by = c("site", "age")
+  ) %>%
+  mutate(ratio = round(seer / wonder, 2)) %>%
+  pivot_wider(names_from = age, values_from = c(wonder, seer, ratio)) %>%
+  arrange(match(site, site_opts))
+fmtv <- function(x) ifelse(is.na(x), "–", format(x, nsmall = 1, big.mark = ","))
+fmtr <- function(x) ifelse(is.na(x), "–", format(x, nsmall = 2))
+cat('<table class="src-table"><thead><tr><th rowspan="2">Cancer site</th><th colspan="3">All ages</th><th colspan="3">Ages 0-19 (SEER: under 20)</th></tr>',
+    '<tr><th>CDC WONDER</th><th>SEER</th><th>SEER / WONDER</th><th>CDC WONDER</th><th>SEER</th><th>SEER / WONDER</th></tr></thead><tbody>', sep = "")
+for (i in seq_len(nrow(both))) {
+  b <- both[i, ]
+  g <- function(col) if (col %in% names(b)) b[[col]] else NA
+  cat(sprintf('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+              b$site, fmtv(g("wonder_Overall")), fmtv(g("seer_Overall")), fmtr(g("ratio_Overall")),
+              fmtv(g("wonder_0-19")), fmtv(g("seer_0-19")), fmtr(g("ratio_0-19"))))
+}
+cat('</tbody></table>\n<p class="ph-chart-sub">Cases per 100,000 people, age-adjusted. – = suppressed or not available. These two age groups are the only ones defined the same way in both sources.</p>\n')
+```
+
+## Diagnosis stage, SEER
+
+```{r stage-data}
+#| include: false
+# SEER*Explorer incidence by stage (comparison/fetch_seer_stage.R). CDC WONDER
+# has no stage variable, so stage comes from SEER only.
+stg <- read.csv(file.path(CMP, "seer_incidence_stage.csv"), colClasses = c(site_code = "character"))
+stage_order <- c("Localized", "Regional", "Distant", "Unstaged", "In Situ")
+stage_style <- list(
+  "Localized" = list(color = "#1baf7a", dash = "solid"),
+  "Regional"  = list(color = "#eda100", dash = "solid"),
+  "Distant"   = list(color = "#e34948", dash = "solid"),
+  "Unstaged"  = list(color = "#8a8a8a", dash = "dash"),
+  "In Situ"   = list(color = "#2a78d6", dash = "dot")
+)
+stg_age <- c("All Ages" = "All ages", "Ages < 50" = "Under 50", "Ages 50-64" = "50-64", "Ages 65+" = "65 and older")
+stg <- stg %>%
+  filter(site_code %in% names(seer_site)) %>%
+  mutate(site = unname(seer_site[site_code]), age = unname(stg_age[age_range])) %>%
+  filter(!is.na(age))
+stage_first <- min(stg$year[stg$stage != "All Stages"])
+stage_last <- max(stg$year)
+stage_sites <- site_opts[site_opts %in% unique(stg$site[stg$stage != "All Stages"])]
+
+# Share of cases: stage count / all-stages count for the same site, age and
+# year. Bladder's in situ cases are counted in SEER's all-stages total.
+stg_share <- stg %>%
+  group_by(site, age, year) %>%
+  mutate(share = 100 * count / count[stage == "All Stages"][1]) %>%
+  ungroup() %>%
+  filter(stage %in% stage_order, year >= stage_first)
+stg_rate <- stg %>% filter(stage %in% stage_order, year >= stage_first) %>%
+  mutate(lcl = round(rate_lcl, 1), ucl = round(rate_ucl, 1))
+```
+
+<p class="section-intro">Stage at diagnosis describes how far a cancer had spread when it was found. CDC WONDER does not report stage, so this tab only uses SEER. Stage is available from `r stage_first` to `r stage_last`.</p>
+
+#### Incidence by stage at diagnosis
+
+<p class="ph-chart-sub">Left: new cases per 100,000 people at each stage, age-adjusted, with 95% confidence intervals. Right: each stage's share of all new cases of that cancer.</p>
+
+```{r stage-trend}
+#| results: asis
+stage_lines <- c(
+  grid_lines(stg_rate %>% mutate(p = "rate"), "p", c("site", "age"), "stage", "year", "rate",
+             extra = c(lo = "lcl", hi = "ucl", a = "count")),
+  grid_lines(stg_share %>% mutate(p = "share"), "p", c("site", "age"), "stage", "year", "share",
+             extra = c(a = "count"))
+)
+emit_can("CAN_STAGE", list(
+  cols = 2, panelHeight = 380, showCI = TRUE,
+  noteFields = list(list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "site", label = "Cancer site", options = stage_sites, default = "Female breast"),
+    list(key = "age", label = "Age", options = unname(stg_age), default = "All ages")
+  ),
+  seriesOrder = stage_order, seriesStyle = stage_style,
+  panels = list(
+    list(id = "rate", title = "Rate by stage", sub = "New cases per 100,000 people, age-adjusted",
+         yTitle = "Cases per 100,000", unit = " per 100,000", decimals = 1),
+    list(id = "share", title = "Share of new cases", sub = "Percent of all new cases of this cancer",
+         yTitle = "Percent of cases", unit = "%", decimals = 1)
+  ),
+  lines = stage_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-stage"></div>
+<script>CAN.renderLineGrid('can-stage', window.CAN_STAGE);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart shows how many cancers are found early, while still confined to where they started, and how many have already spread. More cancers found at the localized stage usually means screening and early detection are working; a rising rate of distant-stage cancer is a warning sign, because those cancers are much harder to treat. Use <strong>Cancer site</strong> and <strong>Age</strong> to change what is shown.</p>
+<p>The data come from NCI's Surveillance, Epidemiology, and End Results (SEER) Program, through SEER*Explorer.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Stage at diagnosis</dt><dd>SEER summary stage. Localized: the cancer is confined to the organ where it started. Regional: it has spread to nearby tissue or lymph nodes. Distant: it has spread (metastasized) to distant parts of the body. Unstaged: not enough information to assign a stage. In situ (urinary bladder only): non-invasive tumors, which SEER includes in the bladder total.</dd>
+<dt>Rate</dt><dd>New cases per 100,000 people, observed (not delay-adjusted), age-adjusted to the 2000 U.S. standard population. Breast, corpus and uterus NOS and cervix uteri are per 100,000 females; prostate per 100,000 males.</dd>
+<dt>Share of new cases</dt><dd>Cases at the stage divided by all new cases of that cancer in the same year and age group.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>SEER covers about half of the U.S. population, so these are not national counts. Stage definitions changed slightly over time (the 2018 switch to Summary Stage 2018), and fewer unstaged cases over time also shift the other stages up a little. The 2020 dip reflects missed and delayed diagnoses during the COVID-19 pandemic; a later rise in distant-stage cases can reflect cancers that were found late.</p>
+</div>
+</details>
+```
+
+#### Change by stage across cancers and ages
+
+<p class="ph-chart-sub">Percent change since `r stage_first` in the rate at the selected stage, for each cancer, by age group.</p>
+
+```{r stage-sites}
+#| results: asis
+stg_chg <- stg_rate %>%
+  filter(age != "All ages") %>%
+  group_by(site, age, stage) %>%
+  filter(any(year == stage_first & !is.na(rate) & rate > 0)) %>%
+  mutate(chg = round(100 * (rate / rate[year == stage_first] - 1), 1)) %>%
+  ungroup()
+stage_age_style <- list(
+  "Under 50" = list(color = "#eb6834", dash = "solid"),
+  "50-64" = list(color = "#4a3aa7", dash = "solid"),
+  "65 and older" = list(color = "#2a78d6", dash = "solid")
+)
+sites_staged <- setdiff(stage_sites, ALL)
+ss_order <- stg_chg %>%
+  filter(stage == "Distant", age == "Under 50", year == stage_last, site %in% sites_staged) %>%
+  arrange(desc(chg)) %>% pull(site)
+ss_order <- c(ss_order, setdiff(sites_staged, ss_order))
+stage_site_lines <- c(
+  grid_lines(stg_chg %>% mutate(show = "change"), "site", c("stage", "show"), "age", "year", "chg", extra = c(r = "rate")),
+  grid_lines(stg_rate %>% filter(age != "All ages") %>% mutate(show = "rate"), "site", c("stage", "show"), "age", "year", "rate", extra = c(a = "count"))
+)
+emit_can("CAN_STAGE_SITES", list(
+  cols = 4, panelHeight = 210,
+  unitBy = list(show = list(
+    change = list(yTitle = "Change (%)", unit = "%", decimals = 1, zeroLine = TRUE, signed = TRUE, tickSuffix = "%"),
+    rate = list(yTitle = "Per 100,000", unit = " per 100,000", decimals = 1)
+  )),
+  noteFields = list(list(key = "r", label = "Rate per 100,000"), list(key = "a", label = "New cases")),
+  filters = list(
+    list(key = "stage", label = "Stage", type = "toggle", default = "Distant",
+         options = c("Localized", "Regional", "Distant")),
+    list(key = "show", label = "Show", type = "toggle", default = "change",
+         options = list(list(value = "change", label = paste("Change since", stage_first)), list(value = "rate", label = "Rate")))
+  ),
+  seriesOrder = names(stage_age_style), seriesStyle = stage_age_style,
+  panels = lapply(ss_order, function(s) list(id = s, title = s, empty = "No data")),
+  lines = stage_site_lines
+))
+```
+
+```{=html}
+<div class="ph-card" id="can-stage-sites"></div>
+<script>CAN.renderLineGrid('can-stage-sites', window.CAN_STAGE_SITES);</script>
+<details class="chart-info">
+<summary>About this chart</summary>
+<p>This chart compares how incidence at one stage has changed across cancers and age groups since 2004. With <strong>Distant</strong> selected, it shows whether more cancers are being found only after they have spread, and whether that is happening more among people under 50. Panels are sorted by the change in distant-stage incidence among people under 50 in the latest year, whichever stage is selected. Use <strong>Show</strong> to switch between percent change and the rate.</p>
+<div class="ci-sec"><h4>Definitions</h4><dl>
+<dt>Change since 2004</dt><dd>(rate in the year / rate in 2004 - 1) x 100, using SEER age-adjusted rates for the stage and age group.</dd>
+</dl></div>
+<div class="ci-sec"><h4>Limitations</h4>
+<p>Distant-stage rates for less common cancers among people under 50 rest on few cases, so their percent changes swing widely. SEER's age groups (under 50, 50-64, 65 and older) differ from CDC WONDER's (0-19, 20-49, 50+) on the other tabs.</p>
+</div>
+</details>
+```
+
+:::

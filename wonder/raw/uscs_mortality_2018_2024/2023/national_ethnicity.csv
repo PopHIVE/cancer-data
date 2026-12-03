@@ -1,0 +1,304 @@
+"Notes","Cancer Sites","Cancer Sites Code","Ethnicity","Ethnicity Code",Deaths,Population,Age-Adjusted Rate,Age-Adjusted Rate Lower 95% Confidence Interval,Age-Adjusted Rate Upper 95% Confidence Interval,Age-Adjusted Rate Standard Error,Crude Rate,Crude Rate Lower 95% Confidence Interval,Crude Rate Upper 95% Confidence Interval,Crude Rate Standard Error
+,"All Cancer Sites Combined","0","Hispanic","2135-2",48217,66142156,102.3,101.4,103.3,0.5,72.9,72.2,73.6,0.3
+,"All Cancer Sites Combined","0","Non-Hispanic","2186-5",563772,270664075,145.5,145.1,145.9,0.2,208.3,207.7,208.8,0.3
+,"All Cancer Sites Combined","0","Unknown or Missing","UNK",1360,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Oral Cavity and Pharynx","20010-20100","Hispanic","2135-2",715,66142156,1.5,1.4,1.6,0.1,1.1,1.0,1.2,0.0
+,"Oral Cavity and Pharynx","20010-20100","Non-Hispanic","2186-5",11033,270664075,2.8,2.8,2.9,0.0,4.1,4.0,4.2,0.0
+,"Oral Cavity and Pharynx","20010-20100","Unknown or Missing","UNK",36,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Lip","20010","Hispanic","2135-2",Suppressed,66142156,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Lip","20010","Non-Hispanic","2186-5",70,270664075,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Lip","20010","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Tongue","20020","Hispanic","2135-2",202,66142156,0.4,0.4,0.5,0.0,0.3,0.3,0.4,0.0
+,"Tongue","20020","Non-Hispanic","2186-5",2960,270664075,0.8,0.7,0.8,0.0,1.1,1.1,1.1,0.0
+,"Tongue","20020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Salivary Gland","20030","Hispanic","2135-2",75,66142156,0.2,0.1,0.2,0.0,0.1,0.1,0.1,0.0
+,"Salivary Gland","20030","Non-Hispanic","2186-5",1037,270664075,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Salivary Gland","20030","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Floor of Mouth","20040","Hispanic","2135-2",Suppressed,66142156,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Floor of Mouth","20040","Non-Hispanic","2186-5",99,270664075,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Floor of Mouth","20040","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Gum and Other Mouth","20050","Hispanic","2135-2",107,66142156,0.2,0.2,0.3,0.0,0.2,0.1,0.2,0.0
+,"Gum and Other Mouth","20050","Non-Hispanic","2186-5",1702,270664075,0.4,0.4,0.5,0.0,0.6,0.6,0.7,0.0
+,"Gum and Other Mouth","20050","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Nasopharynx","20060","Hispanic","2135-2",57,66142156,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Nasopharynx","20060","Non-Hispanic","2186-5",633,270664075,0.2,0.2,0.2,0.0,0.2,0.2,0.3,0.0
+,"Nasopharynx","20060","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Tonsil","20070","Hispanic","2135-2",55,66142156,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Tonsil","20070","Non-Hispanic","2186-5",1131,270664075,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Tonsil","20070","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Oropharynx","20080","Hispanic","2135-2",99,66142156,0.2,0.2,0.2,0.0,0.1,0.1,0.2,0.0
+,"Oropharynx","20080","Non-Hispanic","2186-5",1690,270664075,0.4,0.4,0.4,0.0,0.6,0.6,0.7,0.0
+,"Oropharynx","20080","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Hypopharynx","20090","Hispanic","2135-2",28,66142156,0.1,0.0,0.1,0.0,0.0,0.0,0.1,0.0
+,"Hypopharynx","20090","Non-Hispanic","2186-5",453,270664075,0.1,0.1,0.1,0.0,0.2,0.2,0.2,0.0
+,"Hypopharynx","20090","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Oral Cavity and Pharynx","20100","Hispanic","2135-2",84,66142156,0.2,0.1,0.2,0.0,0.1,0.1,0.2,0.0
+,"Other Oral Cavity and Pharynx","20100","Non-Hispanic","2186-5",1258,270664075,0.3,0.3,0.3,0.0,0.5,0.4,0.5,0.0
+,"Other Oral Cavity and Pharynx","20100","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Digestive System","21010-21130","Hispanic","2135-2",17336,66142156,36.2,35.6,36.8,0.3,26.2,25.8,26.6,0.2
+,"Digestive System","21010-21130","Non-Hispanic","2186-5",153880,270664075,39.6,39.4,39.8,0.1,56.9,56.6,57.1,0.1
+,"Digestive System","21010-21130","Unknown or Missing","UNK",356,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Esophagus","21010","Hispanic","2135-2",930,66142156,1.9,1.8,2.0,0.1,1.4,1.3,1.5,0.0
+,"Esophagus","21010","Non-Hispanic","2186-5",15098,270664075,3.8,3.8,3.9,0.0,5.6,5.5,5.7,0.0
+,"Esophagus","21010","Unknown or Missing","UNK",24,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Stomach","21020","Hispanic","2135-2",2055,66142156,4.1,4.0,4.3,0.1,3.1,3.0,3.2,0.1
+,"Stomach","21020","Non-Hispanic","2186-5",8892,270664075,2.3,2.3,2.4,0.0,3.3,3.2,3.4,0.0
+,"Stomach","21020","Unknown or Missing","UNK",19,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Small Intestine","21030","Hispanic","2135-2",149,66142156,0.3,0.3,0.4,0.0,0.2,0.2,0.3,0.0
+,"Small Intestine","21030","Non-Hispanic","2186-5",1839,270664075,0.5,0.5,0.5,0.0,0.7,0.6,0.7,0.0
+,"Small Intestine","21030","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Colon and Rectum","21041-21052","Hispanic","2135-2",5026,66142156,10.4,10.1,10.7,0.2,7.6,7.4,7.8,0.1
+,"Colon and Rectum","21041-21052","Non-Hispanic","2186-5",48624,270664075,13.0,12.9,13.1,0.1,18.0,17.8,18.1,0.1
+,"Colon and Rectum","21041-21052","Unknown or Missing","UNK",129,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Colon excluding Rectum","21041-21049","Hispanic","2135-2",3908,66142156,8.2,7.9,8.5,0.1,5.9,5.7,6.1,0.1
+,"Colon excluding Rectum","21041-21049","Non-Hispanic","2186-5",36872,270664075,9.8,9.7,9.9,0.1,13.6,13.5,13.8,0.1
+,"Colon excluding Rectum","21041-21049","Unknown or Missing","UNK",100,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Rectum and Rectosigmoid Junction","21051-21052","Hispanic","2135-2",1118,66142156,2.2,2.1,2.4,0.1,1.7,1.6,1.8,0.1
+,"Rectum and Rectosigmoid Junction","21051-21052","Non-Hispanic","2186-5",11752,270664075,3.2,3.1,3.2,0.0,4.3,4.3,4.4,0.0
+,"Rectum and Rectosigmoid Junction","21051-21052","Unknown or Missing","UNK",29,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Anus, Anal Canal and Anorectum","21060","Hispanic","2135-2",99,66142156,0.2,0.2,0.3,0.0,0.1,0.1,0.2,0.0
+,"Anus, Anal Canal and Anorectum","21060","Non-Hispanic","2186-5",1501,270664075,0.4,0.4,0.4,0.0,0.6,0.5,0.6,0.0
+,"Anus, Anal Canal and Anorectum","21060","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Liver and Intrahepatic Bile Duct","21071-21072","Hispanic","2135-2",4138,66142156,8.6,8.3,8.9,0.1,6.3,6.1,6.4,0.1
+,"Liver and Intrahepatic Bile Duct","21071-21072","Non-Hispanic","2186-5",25695,270664075,6.4,6.3,6.5,0.0,9.5,9.4,9.6,0.1
+,"Liver and Intrahepatic Bile Duct","21071-21072","Unknown or Missing","UNK",78,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Liver","21071","Hispanic","2135-2",3032,66142156,6.3,6.1,6.5,0.1,4.6,4.4,4.8,0.1
+,"Liver","21071","Non-Hispanic","2186-5",17438,270664075,4.3,4.2,4.4,0.0,6.4,6.3,6.5,0.0
+,"Liver","21071","Unknown or Missing","UNK",61,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Intrahepatic Bile Duct","21072","Hispanic","2135-2",1106,66142156,2.3,2.1,2.4,0.1,1.7,1.6,1.8,0.1
+,"Intrahepatic Bile Duct","21072","Non-Hispanic","2186-5",8257,270664075,2.1,2.1,2.2,0.0,3.1,3.0,3.1,0.0
+,"Intrahepatic Bile Duct","21072","Unknown or Missing","UNK",17,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Gallbladder","21080","Hispanic","2135-2",365,66142156,0.8,0.7,0.8,0.0,0.6,0.5,0.6,0.0
+,"Gallbladder","21080","Non-Hispanic","2186-5",1801,270664075,0.5,0.4,0.5,0.0,0.7,0.6,0.7,0.0
+,"Gallbladder","21080","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Biliary","21090","Hispanic","2135-2",224,66142156,0.5,0.4,0.6,0.0,0.3,0.3,0.4,0.0
+,"Other Biliary","21090","Non-Hispanic","2186-5",1929,270664075,0.5,0.5,0.5,0.0,0.7,0.7,0.7,0.0
+,"Other Biliary","21090","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Pancreas","21100","Hispanic","2135-2",4029,66142156,8.7,8.4,9.0,0.1,6.1,5.9,6.3,0.1
+,"Pancreas","21100","Non-Hispanic","2186-5",45328,270664075,11.4,11.3,11.6,0.1,16.7,16.6,16.9,0.1
+,"Pancreas","21100","Unknown or Missing","UNK",94,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Retroperitoneum","21110","Hispanic","2135-2",46,66142156,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Retroperitoneum","21110","Non-Hispanic","2186-5",396,270664075,0.1,0.1,0.1,0.0,0.1,0.1,0.2,0.0
+,"Retroperitoneum","21110","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Peritoneum, Omentum and Mesentery","21120","Hispanic","2135-2",73,66142156,0.2,0.1,0.2,0.0,0.1,0.1,0.1,0.0
+,"Peritoneum, Omentum and Mesentery","21120","Non-Hispanic","2186-5",876,270664075,0.2,0.2,0.2,0.0,0.3,0.3,0.3,0.0
+,"Peritoneum, Omentum and Mesentery","21120","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Digestive Organs","21130","Hispanic","2135-2",202,66142156,0.4,0.4,0.5,0.0,0.3,0.3,0.4,0.0
+,"Other Digestive Organs","21130","Non-Hispanic","2186-5",1901,270664075,0.5,0.5,0.5,0.0,0.7,0.7,0.7,0.0
+,"Other Digestive Organs","21130","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Respiratory System","22010-22060","Hispanic","2135-2",6122,66142156,13.8,13.4,14.1,0.2,9.3,9.0,9.5,0.1
+,"Respiratory System","22010-22060","Non-Hispanic","2186-5",130045,270664075,32.3,32.2,32.5,0.1,48.0,47.8,48.3,0.1
+,"Respiratory System","22010-22060","Unknown or Missing","UNK",339,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Nose, Nasal Cavity and Middle Ear","22010","Hispanic","2135-2",47,66142156,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Nose, Nasal Cavity and Middle Ear","22010","Non-Hispanic","2186-5",570,270664075,0.2,0.1,0.2,0.0,0.2,0.2,0.2,0.0
+,"Nose, Nasal Cavity and Middle Ear","22010","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Larynx","22020","Hispanic","2135-2",221,66142156,0.5,0.4,0.5,0.0,0.3,0.3,0.4,0.0
+,"Larynx","22020","Non-Hispanic","2186-5",3687,270664075,0.9,0.9,0.9,0.0,1.4,1.3,1.4,0.0
+,"Larynx","22020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Lung and Bronchus","22030","Hispanic","2135-2",5812,66142156,13.1,12.8,13.5,0.2,8.8,8.6,9.0,0.1
+,"Lung and Bronchus","22030","Non-Hispanic","2186-5",125441,270664075,31.2,31.0,31.4,0.1,46.3,46.1,46.6,0.1
+,"Lung and Bronchus","22030","Unknown or Missing","UNK",331,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Pleura","22050","Hispanic","2135-2",Suppressed,66142156,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Pleura","22050","Non-Hispanic","2186-5",45,270664075,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Pleura","22050","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Trachea, Mediastinum and Other Respiratory Organs","22060","Hispanic","2135-2",37,66142156,0.1,0.1,0.1,0.0,0.1,0.0,0.1,0.0
+,"Trachea, Mediastinum and Other Respiratory Organs","22060","Non-Hispanic","2186-5",302,270664075,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Trachea, Mediastinum and Other Respiratory Organs","22060","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Bones and Joints","23000","Hispanic","2135-2",237,66142156,0.4,0.4,0.5,0.0,0.4,0.3,0.4,0.0
+,"Bones and Joints","23000","Non-Hispanic","2186-5",1703,270664075,0.5,0.5,0.5,0.0,0.6,0.6,0.7,0.0
+,"Bones and Joints","23000","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Soft Tissue including Heart","24000","Hispanic","2135-2",604,66142156,1.1,1.0,1.2,0.0,0.9,0.8,1.0,0.0
+,"Soft Tissue including Heart","24000","Non-Hispanic","2186-5",4546,270664075,1.3,1.2,1.3,0.0,1.7,1.6,1.7,0.0
+,"Soft Tissue including Heart","24000","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Skin excluding Basal and Squamous","25010-25020","Hispanic","2135-2",511,66142156,1.1,1.0,1.2,0.0,0.8,0.7,0.8,0.0
+,"Skin excluding Basal and Squamous","25010-25020","Non-Hispanic","2186-5",12867,270664075,3.4,3.3,3.5,0.0,4.8,4.7,4.8,0.0
+,"Skin excluding Basal and Squamous","25010-25020","Unknown or Missing","UNK",34,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Melanoma of the Skin","25010","Hispanic","2135-2",290,66142156,0.6,0.5,0.7,0.0,0.4,0.4,0.5,0.0
+,"Melanoma of the Skin","25010","Non-Hispanic","2186-5",8036,270664075,2.2,2.1,2.2,0.0,3.0,2.9,3.0,0.0
+,"Melanoma of the Skin","25010","Unknown or Missing","UNK",24,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Non-Epithelial Skin","25020","Hispanic","2135-2",221,66142156,0.5,0.4,0.6,0.0,0.3,0.3,0.4,0.0
+,"Other Non-Epithelial Skin","25020","Non-Hispanic","2186-5",4831,270664075,1.3,1.2,1.3,0.0,1.8,1.7,1.8,0.0
+,"Other Non-Epithelial Skin","25020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male and Female Breast","26000","Hispanic","2135-2",3570,66142156,7.3,7.0,7.5,0.1,5.4,5.2,5.6,0.1
+,"Male and Female Breast","26000","Non-Hispanic","2186-5",39084,270664075,10.6,10.5,10.7,0.1,14.4,14.3,14.6,0.1
+,"Male and Female Breast","26000","Unknown or Missing","UNK",70,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Female Breast","26000-Female","Hispanic","2135-2",3546,32675790,13.3,12.9,13.8,0.2,10.9,10.5,11.2,0.2
+,"Female Breast","26000-Female","Non-Hispanic","2186-5",38600,137424346,19.2,19.0,19.4,0.1,28.1,27.8,28.4,0.1
+,"Female Breast","26000-Female","Unknown or Missing","UNK",67,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Breast","26000-Male","Hispanic","2135-2",24,33466366,0.1,0.1,0.2,0.0,0.1,0.0,0.1,0.0
+,"Male Breast","26000-Male","Non-Hispanic","2186-5",484,133239729,0.3,0.3,0.3,0.0,0.4,0.3,0.4,0.0
+,"Male Breast","26000-Male","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Female Genital System","27010-27070","Hispanic","2135-2",3368,32675790,12.4,12.0,12.8,0.2,10.3,10.0,10.7,0.2
+,"Female Genital System","27010-27070","Non-Hispanic","2186-5",30039,137424346,14.6,14.4,14.8,0.1,21.9,21.6,22.1,0.1
+,"Female Genital System","27010-27070","Unknown or Missing","UNK",72,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Cervix Uteri","27010","Hispanic","2135-2",649,32675790,2.3,2.1,2.5,0.1,2.0,1.8,2.1,0.1
+,"Cervix Uteri","27010","Non-Hispanic","2186-5",3507,137424346,2.0,2.0,2.1,0.0,2.6,2.5,2.6,0.0
+,"Cervix Uteri","27010","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Corpus Uteri","27020","Hispanic","2135-2",672,32675790,2.5,2.3,2.7,0.1,2.1,1.9,2.2,0.1
+,"Corpus Uteri","27020","Non-Hispanic","2186-5",7492,137424346,3.5,3.4,3.5,0.0,5.5,5.3,5.6,0.1
+,"Corpus Uteri","27020","Unknown or Missing","UNK",19,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Uterus, NOS","27030","Hispanic","2135-2",612,32675790,2.3,2.1,2.4,0.1,1.9,1.7,2.0,0.1
+,"Uterus, NOS","27030","Non-Hispanic","2186-5",4532,137424346,2.1,2.1,2.2,0.0,3.3,3.2,3.4,0.0
+,"Uterus, NOS","27030","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Ovary","27040","Hispanic","2135-2",1234,32675790,4.6,4.3,4.9,0.1,3.8,3.6,4.0,0.1
+,"Ovary","27040","Non-Hispanic","2186-5",11620,137424346,5.6,5.5,5.7,0.1,8.5,8.3,8.6,0.1
+,"Ovary","27040","Unknown or Missing","UNK",29,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Vagina","27050","Hispanic","2135-2",26,32675790,0.1,0.1,0.2,0.0,0.1,0.1,0.1,0.0
+,"Vagina","27050","Non-Hispanic","2186-5",412,137424346,0.2,0.2,0.2,0.0,0.3,0.3,0.3,0.0
+,"Vagina","27050","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Vulva","27060","Hispanic","2135-2",86,32675790,0.4,0.3,0.4,0.0,0.3,0.2,0.3,0.0
+,"Vulva","27060","Non-Hispanic","2186-5",1385,137424346,0.7,0.6,0.7,0.0,1.0,1.0,1.1,0.0
+,"Vulva","27060","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Female Genital Organs","27070","Hispanic","2135-2",89,32675790,0.3,0.3,0.4,0.0,0.3,0.2,0.3,0.0
+,"Other Female Genital Organs","27070","Non-Hispanic","2186-5",1091,137424346,0.5,0.5,0.6,0.0,0.8,0.7,0.8,0.0
+,"Other Female Genital Organs","27070","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Genital System","28010-28040","Hispanic","2135-2",2704,33466366,15.5,14.9,16.1,0.3,8.1,7.8,8.4,0.2
+,"Male Genital System","28010-28040","Non-Hispanic","2186-5",32036,133239729,19.3,19.1,19.5,0.1,24.0,23.8,24.3,0.1
+,"Male Genital System","28010-28040","Unknown or Missing","UNK",94,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Prostate","28010","Hispanic","2135-2",2504,33466366,14.8,14.2,15.4,0.3,7.5,7.2,7.8,0.1
+,"Prostate","28010","Non-Hispanic","2186-5",31290,133239729,18.8,18.6,19.0,0.1,23.5,23.2,23.7,0.1
+,"Prostate","28010","Unknown or Missing","UNK",87,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Testis","28020","Hispanic","2135-2",130,33466366,0.4,0.3,0.5,0.0,0.4,0.3,0.5,0.0
+,"Testis","28020","Non-Hispanic","2186-5",402,133239729,0.3,0.3,0.3,0.0,0.3,0.3,0.3,0.0
+,"Testis","28020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Penis","28030","Hispanic","2135-2",65,33466366,0.3,0.2,0.4,0.0,0.2,0.1,0.2,0.0
+,"Penis","28030","Non-Hispanic","2186-5",291,133239729,0.2,0.2,0.2,0.0,0.2,0.2,0.2,0.0
+,"Penis","28030","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Male Genital Organs","28040","Hispanic","2135-2",Suppressed,33466366,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Other Male Genital Organs","28040","Non-Hispanic","2186-5",53,133239729,0.0,0.0,0.0,0.0,0.0,0.0,0.1,0.0
+,"Other Male Genital Organs","28040","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Urinary System","29010-29040","Hispanic","2135-2",2520,66142156,5.6,5.4,5.8,0.1,3.8,3.7,4.0,0.1
+,"Urinary System","29010-29040","Non-Hispanic","2186-5",30658,270664075,7.9,7.8,8.0,0.0,11.3,11.2,11.5,0.1
+,"Urinary System","29010-29040","Unknown or Missing","UNK",65,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Urinary Bladder","29010","Hispanic","2135-2",888,66142156,2.1,2.0,2.3,0.1,1.3,1.3,1.4,0.0
+,"Urinary Bladder","29010","Non-Hispanic","2186-5",16395,270664075,4.2,4.2,4.3,0.0,6.1,6.0,6.2,0.0
+,"Urinary Bladder","29010","Unknown or Missing","UNK",34,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Kidney and Renal Pelvis","29020","Hispanic","2135-2",1553,66142156,3.3,3.1,3.5,0.1,2.3,2.2,2.5,0.1
+,"Kidney and Renal Pelvis","29020","Non-Hispanic","2186-5",13196,270664075,3.4,3.3,3.5,0.0,4.9,4.8,5.0,0.0
+,"Kidney and Renal Pelvis","29020","Unknown or Missing","UNK",28,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Ureter","29030","Hispanic","2135-2",26,66142156,0.1,0.0,0.1,0.0,0.0,0.0,0.1,0.0
+,"Ureter","29030","Non-Hispanic","2186-5",409,270664075,0.1,0.1,0.1,0.0,0.2,0.1,0.2,0.0
+,"Ureter","29030","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Urinary Organs","29040","Hispanic","2135-2",53,66142156,0.1,0.1,0.2,0.0,0.1,0.1,0.1,0.0
+,"Other Urinary Organs","29040","Non-Hispanic","2186-5",658,270664075,0.2,0.2,0.2,0.0,0.2,0.2,0.3,0.0
+,"Other Urinary Organs","29040","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Eye and Orbit","30000","Hispanic","2135-2",25,66142156,0.0,0.0,0.1,0.0,0.0,0.0,0.1,0.0
+,"Eye and Orbit","30000","Non-Hispanic","2186-5",425,270664075,0.1,0.1,0.1,0.0,0.2,0.1,0.2,0.0
+,"Eye and Orbit","30000","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Brain and Other Nervous System","31010-31040","Hispanic","2135-2",1569,66142156,3.0,2.8,3.1,0.1,2.4,2.3,2.5,0.1
+,"Brain and Other Nervous System","31010-31040","Non-Hispanic","2186-5",16608,270664075,4.6,4.5,4.6,0.0,6.1,6.0,6.2,0.0
+,"Brain and Other Nervous System","31010-31040","Unknown or Missing","UNK",26,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Endocrine System","32010-32020","Hispanic","2135-2",413,66142156,0.8,0.8,0.9,0.0,0.6,0.6,0.7,0.0
+,"Endocrine System","32010-32020","Non-Hispanic","2186-5",2889,270664075,0.8,0.8,0.8,0.0,1.1,1.0,1.1,0.0
+,"Endocrine System","32010-32020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Thyroid","32010","Hispanic","2135-2",276,66142156,0.6,0.5,0.7,0.0,0.4,0.4,0.5,0.0
+,"Thyroid","32010","Non-Hispanic","2186-5",1868,270664075,0.5,0.5,0.5,0.0,0.7,0.7,0.7,0.0
+,"Thyroid","32010","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Endocrine including Thymus","32020","Hispanic","2135-2",137,66142156,0.2,0.2,0.3,0.0,0.2,0.2,0.2,0.0
+,"Other Endocrine including Thymus","32020","Non-Hispanic","2186-5",1021,270664075,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Other Endocrine including Thymus","32020","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Lymphomas","33011-33042","Hispanic","2135-2",2044,66142156,4.5,4.3,4.7,0.1,3.1,3.0,3.2,0.1
+,"Lymphomas","33011-33042","Non-Hispanic","2186-5",18913,270664075,5.0,4.9,5.0,0.0,7.0,6.9,7.1,0.1
+,"Lymphomas","33011-33042","Unknown or Missing","UNK",47,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Hodgkin Lymphoma","33011-33012","Hispanic","2135-2",137,66142156,0.3,0.2,0.4,0.0,0.2,0.2,0.2,0.0
+,"Hodgkin Lymphoma","33011-33012","Non-Hispanic","2186-5",882,270664075,0.2,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Hodgkin Lymphoma","33011-33012","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Non-Hodgkin Lymphoma","33041-33042","Hispanic","2135-2",1907,66142156,4.2,4.0,4.4,0.1,2.9,2.8,3.0,0.1
+,"Non-Hodgkin Lymphoma","33041-33042","Non-Hispanic","2186-5",18031,270664075,4.7,4.6,4.8,0.0,6.7,6.6,6.8,0.0
+,"Non-Hodgkin Lymphoma","33041-33042","Unknown or Missing","UNK",45,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Myeloma","34000","Hispanic","2135-2",998,66142156,2.3,2.1,2.4,0.1,1.5,1.4,1.6,0.0
+,"Myeloma","34000","Non-Hispanic","2186-5",10563,270664075,2.7,2.7,2.8,0.0,3.9,3.8,4.0,0.0
+,"Myeloma","34000","Unknown or Missing","UNK",16,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Leukemias","35011-35043","Hispanic","2135-2",1955,66142156,4.0,3.8,4.2,0.1,3.0,2.8,3.1,0.1
+,"Leukemias","35011-35043","Non-Hispanic","2186-5",21583,270664075,5.7,5.6,5.8,0.0,8.0,7.9,8.1,0.1
+,"Leukemias","35011-35043","Unknown or Missing","UNK",51,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Acute Lymphocytic Leukemia","35011","Hispanic","2135-2",381,66142156,0.6,0.6,0.7,0.0,0.6,0.5,0.6,0.0
+,"Acute Lymphocytic Leukemia","35011","Non-Hispanic","2186-5",1107,270664075,0.3,0.3,0.4,0.0,0.4,0.4,0.4,0.0
+,"Acute Lymphocytic Leukemia","35011","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Chronic Lymphocytic Leukemia","35012","Hispanic","2135-2",155,66142156,0.4,0.3,0.5,0.0,0.2,0.2,0.3,0.0
+,"Chronic Lymphocytic Leukemia","35012","Non-Hispanic","2186-5",4090,270664075,1.1,1.0,1.1,0.0,1.5,1.5,1.6,0.0
+,"Chronic Lymphocytic Leukemia","35012","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Acute Myeloid Leukemia","35021","Hispanic","2135-2",884,66142156,1.8,1.7,2.0,0.1,1.3,1.2,1.4,0.0
+,"Acute Myeloid Leukemia","35021","Non-Hispanic","2186-5",10253,270664075,2.7,2.6,2.7,0.0,3.8,3.7,3.9,0.0
+,"Acute Myeloid Leukemia","35021","Unknown or Missing","UNK",22,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Chronic Myeloid Leukemia","35022","Hispanic","2135-2",98,66142156,0.2,0.2,0.3,0.0,0.1,0.1,0.2,0.0
+,"Chronic Myeloid Leukemia","35022","Non-Hispanic","2186-5",1080,270664075,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Chronic Myeloid Leukemia","35022","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Leukemias","35041-35043","Hispanic","2135-2",437,66142156,1.0,0.9,1.1,0.0,0.7,0.6,0.7,0.0
+,"Other Leukemias","35041-35043","Non-Hispanic","2186-5",5053,270664075,1.3,1.3,1.4,0.0,1.9,1.8,1.9,0.0
+,"Other Leukemias","35041-35043","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Lymphocytic Leukemia","35013","Hispanic","2135-2",23,66142156,0.1,0.0,0.1,0.0,0.0,0.0,0.1,0.0
+,"Other Lymphocytic Leukemia","35013","Non-Hispanic","2186-5",507,270664075,0.1,0.1,0.1,0.0,0.2,0.2,0.2,0.0
+,"Other Lymphocytic Leukemia","35013","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Acute Monocytic Leukemia","35031","Hispanic","2135-2",Suppressed,66142156,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed,Suppressed
+,"Acute Monocytic Leukemia","35031","Non-Hispanic","2186-5",65,270664075,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Acute Monocytic Leukemia","35031","Unknown or Missing","UNK",0,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Acute Leukemia","35041","Hispanic","2135-2",85,66142156,0.2,0.1,0.2,0.0,0.1,0.1,0.2,0.0
+,"Other Acute Leukemia","35041","Non-Hispanic","2186-5",960,270664075,0.3,0.2,0.3,0.0,0.4,0.3,0.4,0.0
+,"Other Acute Leukemia","35041","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Aleukemic, Subleukemic and NOS","35043","Hispanic","2135-2",242,66142156,0.5,0.5,0.6,0.0,0.4,0.3,0.4,0.0
+,"Aleukemic, Subleukemic and NOS","35043","Non-Hispanic","2186-5",2451,270664075,0.6,0.6,0.7,0.0,0.9,0.9,0.9,0.0
+,"Aleukemic, Subleukemic and NOS","35043","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Myeloid/Monocytic Leukemia","35023","Hispanic","2135-2",84,66142156,0.2,0.2,0.2,0.0,0.1,0.1,0.2,0.0
+,"Other Myeloid/Monocytic Leukemia","35023","Non-Hispanic","2186-5",1070,270664075,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Other Myeloid/Monocytic Leukemia","35023","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Mesothelioma","36010","Hispanic","2135-2",169,66142156,0.4,0.3,0.4,0.0,0.3,0.2,0.3,0.0
+,"Mesothelioma","36010","Non-Hispanic","2186-5",1957,270664075,0.5,0.5,0.5,0.0,0.7,0.7,0.8,0.0
+,"Mesothelioma","36010","Unknown or Missing","UNK",Suppressed,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Miscellaneous","37000","Hispanic","2135-2",3357,66142156,7.2,6.9,7.4,0.1,5.1,4.9,5.3,0.1
+,"Miscellaneous","37000","Non-Hispanic","2186-5",44943,270664075,11.6,11.5,11.7,0.1,16.6,16.5,16.8,0.1
+,"Miscellaneous","37000","Unknown or Missing","UNK",129,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+"---"
+"Dataset: United States Cancer Statistics, 2018-2024 Mortality Single race"
+"Query Parameters:"
+"Year: 2023"
+"Group By: Cancer Sites; Ethnicity"
+"Show Totals: Disabled"
+"Show Zero Values: True"
+"Show Suppressed: True"
+"Calculate Rates Per: 100,000"
+"Standard Population: 2000 U.S. Std. Million"
+"---"
+"Help: See http://wonder.cdc.gov/wonder/help/cancermort-v2024.html for more information."
+"---"
+"Query Date: Dec 2, 2026 4:02:22 PM"
+"---"
+"Suggested Citation: United States Cancer Statistics - Mortality: 2018 - 2024, WONDER Online Database. United States Department"
+"of Health and Human Services, Centers for Disease Control and Prevention; 2026. Accessed at"
+"http://wonder.cdc.gov/cancermort-v2024_SR.html on Dec 2, 2026 4:02:22 PM"
+"---"
+Messages:
+"1. Totals are not available for these results due to suppression constraints. More Information:"
+"http://wonder.cdc.gov/wonder/help/faq.html#Privacy."
+"---"
+Caveats:
+"1. 'Suppressed' is displayed for data values when they must not be provided in order to protect personal privacy. Data is"
+"suppressed if fewer than 16 cases are reported in any one line of the results table. Data for the ""Asian / Pacific Islander"""
+"and ""American Indian or Alaska Native"" race categories are suppressed at the Metropolitan Statistical Area level for"
+"populations less than 50,000 persons. More information: http://wonder.cdc.gov/wonder/help/cancermort-v2024.html#Suppressed."
+"2. 'Not Applicable' is displayed for all data values when sex-specific cancers are combined with the wrong sex. More"
+"information: http://wonder.cdc.gov/wonder/help/cancermort-v2024.html#Genital Cancers List."
+"3. 'Not Applicable' is displayed for Population when it is not available, and for Age Adjusted Rates, Crude Rates, 95%"
+"Confidence Interval, and Standard Error when they cannot be calculated due to lack of denominator population."
+"4. The ""Show Totals"" checkbox is disabled when data are grouped by Cancer Sites or by Childhood Cancer, because aggregate"
+"values are displayed in the table. Also be aware that charts and maps containing both aggregate and detail data could be"
+"misleading."
+"5. About rate comparisons: <ul><li> For consistency with the data on cancer incidence, the cancer sites in mortality data were"
+"grouped according to the revised SEER recodes dated March 1, 2018 (see SEER Cause of Death Recodes:"
+"http://seer.cancer.gov/codrecode/.). Because NCHS uses different groupings for some sites, the death rates in this report may"
+"differ slightly from those published by NCHS. In addition, under the ICD, there can be differences in mortality and incidence"
+"coding. For example, there are several codes for mesothelioma in ICD-10 (depending on the primary site). However in ICD-O-3, one"
+"code captures all of the primary sites that mesothelioma affects. Note that this dataset is based on underlying cause of death."
+"Kaposi Sarcoma deaths included in this dataset are only those deaths with underlying cause of death attributed to Kaposi"
+"Sarcoma, and do not include deaths where the condition was a contributing cause of death, or subsequent to another underlying"
+"condition. </li><li> The population used to age-adjust the rates in this report is the 2000 U.S. standard population, which is"
+"in accordance with a 1998 recommendation of the US. Department of Health and Human Services. The 2000 U.S. standard population"
+"is based on the proportion of the 2000 population in specific age groups (younger than 1 year, 1-4 years, 5-9 years, 10-14"
+"years, 15-19 years, . . . 85 years or older); the proportions of the 2000 population in these age groups serve as weights for"
+"calculating age-adjusted incidence and death rates. NCHS, however, uses a different set of age groups in its age adjustment of"
+"death rates, and thus the cancer death rates in this report may differ slightly from those published by NCHS. </li><li> Deaths"
+"of persons of unknown age are not included in this data set. Death rates may differ slightly from other reports where deaths of"
+"persons of unknown age are included. </li></ul>"
+"6. Because the vast majority of Kaposi sarcoma (KS) cases have developed in association with human immunodeficiency virus (HIV)"
+"infection and acquired immunodeficiency syndrome (AIDS), HIV/AIDS is listed as the underlying cause of death. Therefore, KS"
+"death counts have been moved to the Miscellaneous category."

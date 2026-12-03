@@ -1,0 +1,211 @@
+"Notes","Cancer Sites","Cancer Sites Code","Sex","Sex Code",Deaths,Population,Age-Adjusted Rate,Age-Adjusted Rate Lower 95% Confidence Interval,Age-Adjusted Rate Upper 95% Confidence Interval,Age-Adjusted Rate Standard Error,Crude Rate,Crude Rate Lower 95% Confidence Interval,Crude Rate Upper 95% Confidence Interval,Crude Rate Standard Error
+,"All Cancer Sites Combined","0","Female","F",283722,166637617,125.9,125.5,126.4,0.2,170.3,169.6,170.9,0.3
+,"All Cancer Sites Combined","0","Male","M",315867,161692336,173.1,172.5,173.7,0.3,195.4,194.7,196.0,0.3
+,"Oral Cavity and Pharynx","20010-20100","Female","F",3117,166637617,1.4,1.3,1.4,0.0,1.9,1.8,1.9,0.0
+,"Oral Cavity and Pharynx","20010-20100","Male","M",7375,161692336,3.9,3.8,3.9,0.0,4.6,4.5,4.7,0.1
+,"Lip","20010","Female","F",20,166637617,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Lip","20010","Male","M",48,161692336,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Tongue","20020","Female","F",857,166637617,0.4,0.4,0.4,0.0,0.5,0.5,0.5,0.0
+,"Tongue","20020","Male","M",1858,161692336,1.0,0.9,1.0,0.0,1.1,1.1,1.2,0.0
+,"Salivary Gland","20030","Female","F",378,166637617,0.2,0.2,0.2,0.0,0.2,0.2,0.3,0.0
+,"Salivary Gland","20030","Male","M",707,161692336,0.4,0.4,0.4,0.0,0.4,0.4,0.5,0.0
+,"Floor of Mouth","20040","Female","F",26,166637617,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Floor of Mouth","20040","Male","M",61,161692336,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Gum and Other Mouth","20050","Female","F",672,166637617,0.3,0.3,0.3,0.0,0.4,0.4,0.4,0.0
+,"Gum and Other Mouth","20050","Male","M",877,161692336,0.5,0.4,0.5,0.0,0.5,0.5,0.6,0.0
+,"Nasopharynx","20060","Female","F",191,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Nasopharynx","20060","Male","M",488,161692336,0.3,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Tonsil","20070","Female","F",224,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.2,0.0
+,"Tonsil","20070","Male","M",896,161692336,0.5,0.4,0.5,0.0,0.6,0.5,0.6,0.0
+,"Oropharynx","20080","Female","F",319,166637617,0.1,0.1,0.2,0.0,0.2,0.2,0.2,0.0
+,"Oropharynx","20080","Male","M",967,161692336,0.5,0.5,0.5,0.0,0.6,0.6,0.6,0.0
+,"Hypopharynx","20090","Female","F",96,166637617,0.0,0.0,0.1,0.0,0.1,0.0,0.1,0.0
+,"Hypopharynx","20090","Male","M",357,161692336,0.2,0.2,0.2,0.0,0.2,0.2,0.2,0.0
+,"Other Oral Cavity and Pharynx","20100","Female","F",334,166637617,0.1,0.1,0.2,0.0,0.2,0.2,0.2,0.0
+,"Other Oral Cavity and Pharynx","20100","Male","M",1116,161692336,0.6,0.5,0.6,0.0,0.7,0.7,0.7,0.0
+,"Digestive System","21010-21130","Female","F",68931,166637617,30.3,30.1,30.6,0.1,41.4,41.1,41.7,0.2
+,"Digestive System","21010-21130","Male","M",93979,161692336,50.3,50.0,50.6,0.2,58.1,57.8,58.5,0.2
+,"Esophagus","21010","Female","F",3139,166637617,1.4,1.3,1.4,0.0,1.9,1.8,2.0,0.0
+,"Esophagus","21010","Male","M",12822,161692336,6.8,6.6,6.9,0.1,7.9,7.8,8.1,0.1
+,"Stomach","21020","Female","F",4470,166637617,2.1,2.0,2.1,0.0,2.7,2.6,2.8,0.0
+,"Stomach","21020","Male","M",6622,161692336,3.7,3.6,3.7,0.0,4.1,4.0,4.2,0.1
+,"Small Intestine","21030","Female","F",781,166637617,0.3,0.3,0.4,0.0,0.5,0.4,0.5,0.0
+,"Small Intestine","21030","Male","M",923,161692336,0.5,0.5,0.5,0.0,0.6,0.5,0.6,0.0
+,"Colon and Rectum","21041-21052","Female","F",24222,166637617,10.8,10.6,10.9,0.1,14.5,14.4,14.7,0.1
+,"Colon and Rectum","21041-21052","Male","M",27674,161692336,15.2,15.1,15.4,0.1,17.1,16.9,17.3,0.1
+,"Colon excluding Rectum","21041-21049","Female","F",19731,166637617,8.7,8.6,8.9,0.1,11.8,11.7,12.0,0.1
+,"Colon excluding Rectum","21041-21049","Male","M",21186,161692336,11.7,11.5,11.9,0.1,13.1,12.9,13.3,0.1
+,"Rectum and Rectosigmoid Junction","21051-21052","Female","F",4491,166637617,2.0,2.0,2.1,0.0,2.7,2.6,2.8,0.0
+,"Rectum and Rectosigmoid Junction","21051-21052","Male","M",6488,161692336,3.5,3.5,3.6,0.0,4.0,3.9,4.1,0.0
+,"Anus, Anal Canal and Anorectum","21060","Female","F",806,166637617,0.4,0.3,0.4,0.0,0.5,0.5,0.5,0.0
+,"Anus, Anal Canal and Anorectum","21060","Male","M",564,161692336,0.3,0.3,0.3,0.0,0.3,0.3,0.4,0.0
+,"Liver and Intrahepatic Bile Duct","21071-21072","Female","F",9267,166637617,4.0,4.0,4.1,0.0,5.6,5.4,5.7,0.1
+,"Liver and Intrahepatic Bile Duct","21071-21072","Male","M",18691,161692336,9.5,9.4,9.7,0.1,11.6,11.4,11.7,0.1
+,"Liver","21071","Female","F",5500,166637617,2.4,2.3,2.4,0.0,3.3,3.2,3.4,0.0
+,"Liver","21071","Male","M",14644,161692336,7.4,7.3,7.5,0.1,9.1,8.9,9.2,0.1
+,"Intrahepatic Bile Duct","21072","Female","F",3767,166637617,1.7,1.6,1.7,0.0,2.3,2.2,2.3,0.0
+,"Intrahepatic Bile Duct","21072","Male","M",4047,161692336,2.2,2.1,2.2,0.0,2.5,2.4,2.6,0.0
+,"Gallbladder","21080","Female","F",1434,166637617,0.6,0.6,0.7,0.0,0.9,0.8,0.9,0.0
+,"Gallbladder","21080","Male","M",701,161692336,0.4,0.4,0.4,0.0,0.4,0.4,0.5,0.0
+,"Other Biliary","21090","Female","F",978,166637617,0.4,0.4,0.5,0.0,0.6,0.6,0.6,0.0
+,"Other Biliary","21090","Male","M",1026,161692336,0.6,0.5,0.6,0.0,0.6,0.6,0.7,0.0
+,"Pancreas","21100","Female","F",22153,166637617,9.6,9.5,9.8,0.1,13.3,13.1,13.5,0.1
+,"Pancreas","21100","Male","M",23732,161692336,12.7,12.5,12.8,0.1,14.7,14.5,14.9,0.1
+,"Retroperitoneum","21110","Female","F",169,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Retroperitoneum","21110","Male","M",190,161692336,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Peritoneum, Omentum and Mesentery","21120","Female","F",762,166637617,0.3,0.3,0.4,0.0,0.5,0.4,0.5,0.0
+,"Peritoneum, Omentum and Mesentery","21120","Male","M",138,161692336,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Other Digestive Organs","21130","Female","F",750,166637617,0.3,0.3,0.4,0.0,0.5,0.4,0.5,0.0
+,"Other Digestive Organs","21130","Male","M",896,161692336,0.5,0.5,0.5,0.0,0.6,0.5,0.6,0.0
+,"Respiratory System","22010-22060","Female","F",65852,166637617,28.6,28.4,28.8,0.1,39.5,39.2,39.8,0.2
+,"Respiratory System","22010-22060","Male","M",78406,161692336,41.9,41.7,42.3,0.2,48.5,48.2,48.8,0.2
+,"Nose, Nasal Cavity and Middle Ear","22010","Female","F",204,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Nose, Nasal Cavity and Middle Ear","22010","Male","M",293,161692336,0.2,0.1,0.2,0.0,0.2,0.2,0.2,0.0
+,"Larynx","22020","Female","F",773,166637617,0.3,0.3,0.4,0.0,0.5,0.4,0.5,0.0
+,"Larynx","22020","Male","M",3038,161692336,1.6,1.5,1.6,0.0,1.9,1.8,1.9,0.0
+,"Lung and Bronchus","22030","Female","F",64743,166637617,28.1,27.9,28.3,0.1,38.9,38.6,39.2,0.2
+,"Lung and Bronchus","22030","Male","M",74858,161692336,40.1,39.8,40.4,0.1,46.3,46.0,46.6,0.2
+,"Pleura","22050","Female","F",24,166637617,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Pleura","22050","Male","M",30,161692336,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Trachea, Mediastinum and Other Respiratory Organs","22060","Female","F",108,166637617,0.0,0.0,0.1,0.0,0.1,0.1,0.1,0.0
+,"Trachea, Mediastinum and Other Respiratory Organs","22060","Male","M",187,161692336,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Bones and Joints","23000","Female","F",820,166637617,0.4,0.4,0.4,0.0,0.5,0.5,0.5,0.0
+,"Bones and Joints","23000","Male","M",1024,161692336,0.6,0.6,0.6,0.0,0.6,0.6,0.7,0.0
+,"Soft Tissue including Heart","24000","Female","F",2344,166637617,1.1,1.1,1.2,0.0,1.4,1.4,1.5,0.0
+,"Soft Tissue including Heart","24000","Male","M",2609,161692336,1.5,1.4,1.5,0.0,1.6,1.6,1.7,0.0
+,"Skin excluding Basal and Squamous","25010-25020","Female","F",4003,166637617,1.8,1.7,1.8,0.0,2.4,2.3,2.5,0.0
+,"Skin excluding Basal and Squamous","25010-25020","Male","M",8162,161692336,4.6,4.5,4.7,0.1,5.0,4.9,5.2,0.1
+,"Melanoma of the Skin","25010","Female","F",2797,166637617,1.3,1.2,1.3,0.0,1.7,1.6,1.7,0.0
+,"Melanoma of the Skin","25010","Male","M",5295,161692336,3.0,2.9,3.0,0.0,3.3,3.2,3.4,0.0
+,"Other Non-Epithelial Skin","25020","Female","F",1206,166637617,0.5,0.5,0.5,0.0,0.7,0.7,0.8,0.0
+,"Other Non-Epithelial Skin","25020","Male","M",2867,161692336,1.6,1.6,1.7,0.0,1.8,1.7,1.8,0.0
+,"Male and Female Breast","26000","Female","F",42280,166637617,19.4,19.2,19.6,0.1,25.4,25.1,25.6,0.1
+,"Male and Female Breast","26000","Male","M",467,161692336,0.3,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Female Breast","26000-Female","Female","F",42280,166637617,19.4,19.2,19.6,0.1,25.4,25.1,25.6,0.1
+,"Female Breast","26000-Female","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Breast","26000-Male","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Breast","26000-Male","Male","M",467,161692336,0.3,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Female Genital System","27010-27070","Female","F",31933,166637617,14.4,14.3,14.6,0.1,19.2,19.0,19.4,0.1
+,"Female Genital System","27010-27070","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Cervix Uteri","27010","Female","F",4152,166637617,2.2,2.1,2.2,0.0,2.5,2.4,2.6,0.0
+,"Cervix Uteri","27010","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Corpus Uteri","27020","Female","F",6787,166637617,3.0,2.9,3.0,0.0,4.1,4.0,4.2,0.0
+,"Corpus Uteri","27020","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Uterus, NOS","27030","Female","F",4769,166637617,2.1,2.0,2.2,0.0,2.9,2.8,2.9,0.0
+,"Uterus, NOS","27030","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Ovary","27040","Female","F",13445,166637617,6.0,5.9,6.1,0.1,8.1,7.9,8.2,0.1
+,"Ovary","27040","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Vagina","27050","Female","F",431,166637617,0.2,0.2,0.2,0.0,0.3,0.2,0.3,0.0
+,"Vagina","27050","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Vulva","27060","Female","F",1347,166637617,0.6,0.6,0.6,0.0,0.8,0.8,0.9,0.0
+,"Vulva","27060","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Female Genital Organs","27070","Female","F",1002,166637617,0.4,0.4,0.5,0.0,0.6,0.6,0.6,0.0
+,"Other Female Genital Organs","27070","Male","M",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Genital System","28010-28040","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Male Genital System","28010-28040","Male","M",32474,161692336,18.9,18.7,19.1,0.1,20.1,19.9,20.3,0.1
+,"Prostate","28010","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Prostate","28010","Male","M",31636,161692336,18.4,18.2,18.6,0.1,19.6,19.4,19.8,0.1
+,"Testis","28020","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Testis","28020","Male","M",458,161692336,0.3,0.3,0.3,0.0,0.3,0.3,0.3,0.0
+,"Penis","28030","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Penis","28030","Male","M",319,161692336,0.2,0.2,0.2,0.0,0.2,0.2,0.2,0.0
+,"Other Male Genital Organs","28040","Female","F",Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable,Not Applicable
+,"Other Male Genital Organs","28040","Male","M",61,161692336,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Urinary System","29010-29040","Female","F",9887,166637617,4.3,4.2,4.3,0.0,5.9,5.8,6.1,0.1
+,"Urinary System","29010-29040","Male","M",21803,161692336,12.3,12.1,12.5,0.1,13.5,13.3,13.7,0.1
+,"Urinary Bladder","29010","Female","F",4740,166637617,2.0,2.0,2.1,0.0,2.8,2.8,2.9,0.0
+,"Urinary Bladder","29010","Male","M",12056,161692336,7.0,6.9,7.1,0.1,7.5,7.3,7.6,0.1
+,"Kidney and Renal Pelvis","29020","Female","F",4795,166637617,2.1,2.0,2.2,0.0,2.9,2.8,3.0,0.0
+,"Kidney and Renal Pelvis","29020","Male","M",9226,161692336,5.0,4.9,5.1,0.1,5.7,5.6,5.8,0.1
+,"Ureter","29030","Female","F",182,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Ureter","29030","Male","M",215,161692336,0.1,0.1,0.1,0.0,0.1,0.1,0.2,0.0
+,"Other Urinary Organs","29040","Female","F",170,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Other Urinary Organs","29040","Male","M",306,161692336,0.2,0.2,0.2,0.0,0.2,0.2,0.2,0.0
+,"Eye and Orbit","30000","Female","F",175,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Eye and Orbit","30000","Male","M",202,161692336,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Brain and Other Nervous System","31010-31040","Female","F",7430,166637617,3.5,3.4,3.6,0.0,4.5,4.4,4.6,0.1
+,"Brain and Other Nervous System","31010-31040","Male","M",9802,161692336,5.3,5.2,5.4,0.1,6.1,5.9,6.2,0.1
+,"Endocrine System","32010-32020","Female","F",1579,166637617,0.7,0.7,0.8,0.0,0.9,0.9,1.0,0.0
+,"Endocrine System","32010-32020","Male","M",1510,161692336,0.8,0.8,0.9,0.0,0.9,0.9,1.0,0.0
+,"Thyroid","32010","Female","F",1090,166637617,0.5,0.4,0.5,0.0,0.7,0.6,0.7,0.0
+,"Thyroid","32010","Male","M",957,161692336,0.5,0.5,0.6,0.0,0.6,0.6,0.6,0.0
+,"Other Endocrine including Thymus","32020","Female","F",489,166637617,0.2,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Other Endocrine including Thymus","32020","Male","M",553,161692336,0.3,0.3,0.3,0.0,0.3,0.3,0.4,0.0
+,"Lymphomas","33011-33042","Female","F",9177,166637617,4.0,3.9,4.1,0.0,5.5,5.4,5.6,0.1
+,"Lymphomas","33011-33042","Male","M",12036,161692336,6.8,6.7,7.0,0.1,7.4,7.3,7.6,0.1
+,"Hodgkin Lymphoma","33011-33012","Female","F",385,166637617,0.2,0.2,0.2,0.0,0.2,0.2,0.3,0.0
+,"Hodgkin Lymphoma","33011-33012","Male","M",558,161692336,0.3,0.3,0.3,0.0,0.3,0.3,0.4,0.0
+,"Non-Hodgkin Lymphoma","33041-33042","Female","F",8792,166637617,3.9,3.8,3.9,0.0,5.3,5.2,5.4,0.1
+,"Non-Hodgkin Lymphoma","33041-33042","Male","M",11478,161692336,6.5,6.4,6.6,0.1,7.1,7.0,7.2,0.1
+,"Myeloma","34000","Female","F",5496,166637617,2.4,2.3,2.5,0.0,3.3,3.2,3.4,0.0
+,"Myeloma","34000","Male","M",6959,161692336,3.9,3.8,4.0,0.0,4.3,4.2,4.4,0.1
+,"Leukemias","35011-35043","Female","F",9743,166637617,4.4,4.3,4.5,0.0,5.8,5.7,6.0,0.1
+,"Leukemias","35011-35043","Male","M",13594,161692336,7.8,7.7,7.9,0.1,8.4,8.3,8.5,0.1
+,"Acute Lymphocytic Leukemia","35011","Female","F",655,166637617,0.3,0.3,0.4,0.0,0.4,0.4,0.4,0.0
+,"Acute Lymphocytic Leukemia","35011","Male","M",799,161692336,0.5,0.4,0.5,0.0,0.5,0.5,0.5,0.0
+,"Chronic Lymphocytic Leukemia","35012","Female","F",1693,166637617,0.7,0.7,0.7,0.0,1.0,1.0,1.1,0.0
+,"Chronic Lymphocytic Leukemia","35012","Male","M",2586,161692336,1.5,1.5,1.6,0.0,1.6,1.5,1.7,0.0
+,"Acute Myeloid Leukemia","35021","Female","F",4477,166637617,2.0,2.0,2.1,0.0,2.7,2.6,2.8,0.0
+,"Acute Myeloid Leukemia","35021","Male","M",6284,161692336,3.5,3.4,3.6,0.0,3.9,3.8,4.0,0.0
+,"Chronic Myeloid Leukemia","35022","Female","F",518,166637617,0.2,0.2,0.3,0.0,0.3,0.3,0.3,0.0
+,"Chronic Myeloid Leukemia","35022","Male","M",652,161692336,0.4,0.4,0.4,0.0,0.4,0.4,0.4,0.0
+,"Other Leukemias","35041-35043","Female","F",2400,166637617,1.0,1.0,1.1,0.0,1.4,1.4,1.5,0.0
+,"Other Leukemias","35041-35043","Male","M",3273,161692336,1.9,1.8,2.0,0.0,2.0,2.0,2.1,0.0
+,"Other Lymphocytic Leukemia","35013","Female","F",217,166637617,0.1,0.1,0.1,0.0,0.1,0.1,0.1,0.0
+,"Other Lymphocytic Leukemia","35013","Male","M",330,161692336,0.2,0.2,0.2,0.0,0.2,0.2,0.2,0.0
+,"Acute Monocytic Leukemia","35031","Female","F",45,166637617,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Acute Monocytic Leukemia","35031","Male","M",56,161692336,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+,"Other Acute Leukemia","35041","Female","F",536,166637617,0.2,0.2,0.3,0.0,0.3,0.3,0.4,0.0
+,"Other Acute Leukemia","35041","Male","M",675,161692336,0.4,0.4,0.4,0.0,0.4,0.4,0.5,0.0
+,"Aleukemic, Subleukemic and NOS","35043","Female","F",1234,166637617,0.5,0.5,0.6,0.0,0.7,0.7,0.8,0.0
+,"Aleukemic, Subleukemic and NOS","35043","Male","M",1566,161692336,0.9,0.9,1.0,0.0,1.0,0.9,1.0,0.0
+,"Other Myeloid/Monocytic Leukemia","35023","Female","F",368,166637617,0.2,0.1,0.2,0.0,0.2,0.2,0.2,0.0
+,"Other Myeloid/Monocytic Leukemia","35023","Male","M",646,161692336,0.4,0.3,0.4,0.0,0.4,0.4,0.4,0.0
+,"Mesothelioma","36010","Female","F",599,166637617,0.3,0.2,0.3,0.0,0.4,0.3,0.4,0.0
+,"Mesothelioma","36010","Male","M",1843,161692336,1.1,1.0,1.1,0.0,1.1,1.1,1.2,0.0
+,"Miscellaneous","37000","Female","F",20356,166637617,8.9,8.8,9.0,0.1,12.2,12.0,12.4,0.1
+,"Miscellaneous","37000","Male","M",23622,161692336,13.0,12.8,13.2,0.1,14.6,14.4,14.8,0.1
+"---"
+"Dataset: United States Cancer Statistics, 2018-2024 Mortality Single race"
+"Query Parameters:"
+"Year: 2019"
+"Group By: Cancer Sites; Sex"
+"Show Totals: Disabled"
+"Show Zero Values: True"
+"Show Suppressed: True"
+"Calculate Rates Per: 100,000"
+"Standard Population: 2000 U.S. Std. Million"
+"---"
+"Help: See http://wonder.cdc.gov/wonder/help/cancermort-v2024.html for more information."
+"---"
+"Query Date: Dec 1, 2026 10:35:29 PM"
+"---"
+"Suggested Citation: United States Cancer Statistics - Mortality: 2018 - 2024, WONDER Online Database. United States Department"
+"of Health and Human Services, Centers for Disease Control and Prevention; 2026. Accessed at"
+"http://wonder.cdc.gov/cancermort-v2024_SR.html on Dec 1, 2026 10:35:29 PM"
+"---"
+Caveats:
+"1. 'Not Applicable' is displayed for all data values when sex-specific cancers are combined with the wrong sex. More"
+"information: http://wonder.cdc.gov/wonder/help/cancermort-v2024.html#Genital Cancers List."
+"2. The ""Show Totals"" checkbox is disabled when data are grouped by Cancer Sites or by Childhood Cancer, because aggregate"
+"values are displayed in the table. Also be aware that charts and maps containing both aggregate and detail data could be"
+"misleading."
+"3. About rate comparisons: <ul><li> For consistency with the data on cancer incidence, the cancer sites in mortality data were"
+"grouped according to the revised SEER recodes dated March 1, 2018 (see SEER Cause of Death Recodes:"
+"http://seer.cancer.gov/codrecode/.). Because NCHS uses different groupings for some sites, the death rates in this report may"
+"differ slightly from those published by NCHS. In addition, under the ICD, there can be differences in mortality and incidence"
+"coding. For example, there are several codes for mesothelioma in ICD-10 (depending on the primary site). However in ICD-O-3, one"
+"code captures all of the primary sites that mesothelioma affects. Note that this dataset is based on underlying cause of death."
+"Kaposi Sarcoma deaths included in this dataset are only those deaths with underlying cause of death attributed to Kaposi"
+"Sarcoma, and do not include deaths where the condition was a contributing cause of death, or subsequent to another underlying"
+"condition. </li><li> The population used to age-adjust the rates in this report is the 2000 U.S. standard population, which is"
+"in accordance with a 1998 recommendation of the US. Department of Health and Human Services. The 2000 U.S. standard population"
+"is based on the proportion of the 2000 population in specific age groups (younger than 1 year, 1-4 years, 5-9 years, 10-14"
+"years, 15-19 years, . . . 85 years or older); the proportions of the 2000 population in these age groups serve as weights for"
+"calculating age-adjusted incidence and death rates. NCHS, however, uses a different set of age groups in its age adjustment of"
+"death rates, and thus the cancer death rates in this report may differ slightly from those published by NCHS. </li><li> Deaths"
+"of persons of unknown age are not included in this data set. Death rates may differ slightly from other reports where deaths of"
+"persons of unknown age are included. </li></ul>"
+"4. Because the vast majority of Kaposi sarcoma (KS) cases have developed in association with human immunodeficiency virus (HIV)"
+"infection and acquired immunodeficiency syndrome (AIDS), HIV/AIDS is listed as the underlying cause of death. Therefore, KS"
+"death counts have been moved to the Miscellaneous category."
