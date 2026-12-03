@@ -1,5 +1,5 @@
 # Builds counties_2023.json, the county outlines for the dashboard's county
-# map (Cancer_Incidence_Dashboard.qmd). Run once; the output is committed.
+# map (cancer-exploratory.qmd). Run once; the output is committed.
 #
 # Source: U.S. Census Bureau cartographic boundary file, 2023, 1:20,000,000
 # (cb_2023_us_county_20m). 2023 geography matches State Cancer Profiles: the
