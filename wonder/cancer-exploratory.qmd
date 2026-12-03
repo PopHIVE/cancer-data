@@ -1775,36 +1775,48 @@ seer_max <- max(seer$year)
 epic_range <- range(as.Date(epic$quarter_start))
 quarter_lab <- function(dt) paste0(format(dt, "%Y"), " Q", (as.integer(format(dt, "%m")) - 1) %/% 3 + 1)
 
-# Age groups shared across the three sources. The bands do not line up
-# exactly, so every series names its own band.
+# Epic age groups for the Epic panel. The registry panel shows ages 20+ only.
 groups <- list(
-  all   = list(label = "All ages", wonder = "Overall",
-               seer = c("All Ages" = "all ages"), epic = c("18-85+" = "ages 18 and older")),
-  child = list(label = "Children and teens", wonder = "0-19",
-               seer = c("Ages < 20" = "ages under 20"), epic = character()),
-  young = list(label = "Younger adults", wonder = "20-49",
-               seer = c("Ages < 50" = "ages under 50"),
+  all   = list(label = "All adults (18+)", epic = c("18-85+" = "ages 18 and older")),
+  young = list(label = "Younger adults (18-54)",
                epic = c("18-34" = "ages 18-34", "35-44" = "ages 35-44", "45-54" = "ages 45-54")),
-  older = list(label = "Older adults", wonder = "50+",
-               seer = c("Ages 50-64" = "ages 50-64", "Ages 65-74" = "ages 65-74", "Ages 75+" = "ages 75+"),
+  older = list(label = "Older adults (55+)",
                epic = c("55-64" = "ages 55-64", "65-74" = "ages 65-74", "75-84" = "ages 75-84", "85+" = "ages 85+"))
 )
-wonder_band <- c("Overall" = "all ages", "0-19" = "ages 0-19", "20-49" = "ages 20-49", "50+" = "ages 50+")
 seer_site <- setNames(site_tbl$site, site_tbl$seer)
 epic_site <- setNames(site_tbl$site, site_tbl$epic)[!is.na(site_tbl$epic)]
 epic_sites <- unname(epic_site)
 
-cmp_pop <- bind_rows(lapply(names(groups), function(g) {
-  G <- groups[[g]]
-  bind_rows(
-    by_age %>% filter(geography == "United States", age == G$wonder) %>%
-      transmute(site, agegrp = g, year, value = rate, n = cases,
-                series = paste0("CDC WONDER / USCS (", wonder_band[age], ")")),
-    seer %>% filter(year >= first_year, site_code %in% names(seer_site), age_range %in% names(G$seer)) %>%
-      transmute(site = unname(seer_site[site_code]), agegrp = g, year, value = rate, n = count,
-                series = paste0("SEER (", G$seer[age_range], ")"))
-  )
-})) %>% filter(!is.na(value)) %>% mutate(p = "pop")
+# Ages 20+ for CDC WONDER and SEER. Neither source publishes a 20+ band, but
+# direct age adjustment is a weighted average over the 2000 U.S. standard
+# population, so a 20+ age-adjusted rate is the standard-population-weighted
+# combination of narrower bands' age-adjusted rates.
+std_w <- c(u20 = 78782657, a20_49 = 119955640, a50p = 75895345)  # 2000 U.S. std pop, summed by band
+std_w20p <- std_w[["a20_49"]] + std_w[["a50p"]]
+
+# CDC WONDER: combine 20-49 and 50+.
+wonder_20p <- by_age %>%
+  filter(geography == "United States", age %in% c("20-49", "50+")) %>%
+  transmute(site, year, age = if_else(age == "50+", "o", "y"), rate, cases) %>%
+  pivot_wider(names_from = age, values_from = c(rate, cases)) %>%
+  transmute(site, year,
+            value = (std_w[["a20_49"]] * rate_y + std_w[["a50p"]] * rate_o) / std_w20p,
+            n = cases_y + cases_o, series = "CDC WONDER / USCS (ages 20+)")
+
+# SEER: all ages minus under 20. SEER suppresses the under-20 rate for sites
+# that are almost never diagnosed in children (breast, prostate, uterus,
+# cervix, pancreas, bladder); those are taken as 0.
+seer_20p <- seer %>%
+  filter(year >= first_year, site_code %in% names(seer_site), age_range %in% c("All Ages", "Ages < 20")) %>%
+  transmute(site = unname(seer_site[site_code]), year,
+            age = if_else(age_range == "All Ages", "all", "u20"), rate, count) %>%
+  pivot_wider(names_from = age, values_from = c(rate, count)) %>%
+  transmute(site, year,
+            value = (sum(std_w) * rate_all - std_w[["u20"]] * coalesce(rate_u20, 0)) / std_w20p,
+            n = count_all - coalesce(as.numeric(count_u20), 0), series = "SEER (ages 20+)")
+
+# Registry lines carry no age-group key, so they show for every Epic age group.
+cmp_pop <- bind_rows(wonder_20p, seer_20p) %>% filter(!is.na(value)) %>% mutate(p = "pop")
 
 cmp_epic <- bind_rows(lapply(names(groups), function(g) {
   G <- groups[[g]]
@@ -1817,15 +1829,14 @@ cmp_epic <- bind_rows(lapply(names(groups), function(g) {
 })) %>% mutate(p = "epic")
 
 ser_order <- unique(c(
-  unlist(lapply(groups, function(G) paste0("CDC WONDER / USCS (", wonder_band[G$wonder], ")"))),
-  unlist(lapply(groups, function(G) paste0("SEER (", G$seer, ")"))),
+  "CDC WONDER / USCS (ages 20+)", "SEER (ages 20+)",
   unlist(lapply(groups, function(G) paste0("Epic Cosmos (", G$epic, ")")))
 ))
-ser_style <- list()
+ser_style <- list(
+  "CDC WONDER / USCS (ages 20+)" = list(color = "#2a78d6", dash = "solid"),
+  "SEER (ages 20+)" = list(color = "#eb6834", dash = "solid")
+)
 for (G in groups) {
-  ser_style[[paste0("CDC WONDER / USCS (", wonder_band[G$wonder], ")")]] <- list(color = "#2a78d6", dash = "solid")
-  dashes <- c("solid", "dash", "dot")
-  for (i in seq_along(G$seer)) ser_style[[paste0("SEER (", G$seer[i], ")")]] <- list(color = "#eb6834", dash = dashes[i])
   ecol <- c("#1baf7a", "#4a3aa7", "#e87ba4", "#eda100")
   for (i in seq_along(G$epic)) ser_style[[paste0("Epic Cosmos (", G$epic[i], ")")]] <- list(color = ecol[i], dash = "solid")
 }
@@ -1844,12 +1855,12 @@ for (G in groups) {
 
 #### Incidence trends by source
 
-<p class="ph-chart-sub">Left: CDC WONDER and SEER, new cases per 100,000 people per year. Right: Epic Research, new diagnoses per 100,000 patients per quarter. Each line names its own age band.</p>
+<p class="ph-chart-sub">Left: CDC WONDER and SEER, new cases per 100,000 people ages 20 and older per year. Right: Epic Research, new diagnoses per 100,000 adult patients per quarter. Each line names its own age band.</p>
 
 ```{r cmp-trend}
 #| results: asis
 cmp_lines <- c(
-  grid_lines(cmp_pop, "p", c("site", "agegrp"), "series", "year", "value", extra = c(a = "n")),
+  grid_lines(cmp_pop, "p", "site", "series", "year", "value", extra = c(a = "n")),
   grid_lines(cmp_epic, "p", c("site", "agegrp", "em"), "series", "x", "value")
 )
 emit_can("CAN_CMP", list(
@@ -1857,14 +1868,14 @@ emit_can("CAN_CMP", list(
   noteFields = list(list(key = "a", label = "New cases")),
   filters = list(
     list(key = "site", label = "Cancer site", options = site_opts, default = ALL),
-    list(key = "agegrp", label = "Age group", default = "all",
+    list(key = "agegrp", label = "Epic age group", default = "all",
          options = lapply(names(groups), function(g) list(value = g, label = groups[[g]]$label))),
     list(key = "em", label = "Epic measure", type = "toggle", default = "all",
          options = list(list(value = "all", label = "All new diagnoses"), list(value = "advanced", label = "Advanced at diagnosis")))
   ),
   seriesOrder = ser_order, seriesStyle = ser_style,
   panels = list(
-    list(id = "pop", title = "Population-based registries", sub = "New cases per 100,000 people per year, age-adjusted",
+    list(id = "pop", title = "Population-based registries, ages 20+", sub = "New cases per 100,000 people ages 20 and older per year, age-adjusted",
          yTitle = "Cases per 100,000 people", unit = " per 100,000", decimals = 1, xRange = c(first_year - 0.5, seer_max + 0.5),
          empty = "No data for this selection"),
     list(id = "epic", title = "Epic Research (Epic Cosmos)", sub = "New diagnoses per 100,000 patients per quarter",
@@ -1881,10 +1892,11 @@ emit_can("CAN_CMP", list(
 <details class="chart-info">
 <summary>About this chart</summary>
 <p>This chart puts the three sources side by side. CDC WONDER (U.S. Cancer Statistics) and SEER should agree closely, because both are population-based cancer registries and SEER is part of U.S. Cancer Statistics; small gaps come from SEER covering only some areas. Epic Research is on its own scale because it counts patients who visited a health system, not everyone in an area, and it reports each quarter instead of each year. Its data start in late 2021, so it extends the registry trends to the present rather than overlapping them.</p>
-<p>Use <strong>Age group</strong> to compare younger or older people; the age bands differ between sources, and each line names its own. <strong>Epic measure</strong> switches the Epic panel between all new cancer diagnoses and cancers that were already advanced when first diagnosed.</p>
+<p>The registry panel shows adults ages 20 and older, close to Epic's 18-and-older population. <strong>Epic age group</strong> changes only the Epic panel. <strong>Epic measure</strong> switches the Epic panel between all new cancer diagnoses and cancers that were already advanced when first diagnosed.</p>
 <div class="ci-sec"><h4>Definitions</h4><dl>
 <dt>CDC WONDER / USCS</dt><dd>New invasive cancers per 100,000 people, age-adjusted to the 2000 U.S. standard population. National data, the same as on the other tabs.</dd>
 <dt>SEER</dt><dd>NCI's Surveillance, Epidemiology, and End Results Program, from SEER*Explorer's "Recent Trends" for SEER incidence: observed (not delay-adjusted) rates per 100,000, age-adjusted to the 2000 U.S. standard population, all races and stages. Sex-specific sites use the female (breast, corpus and uterus NOS, cervix) or male (prostate) population. SEER's colon and rectum includes the appendix, and its uterine site includes uterus NOS.</dd>
+<dt>Ages 20+</dt><dd>Neither source publishes a 20-and-older rate, so it is built from the age groups they do publish: CDC WONDER's 20-49 and 50+ rates, and SEER's all-ages rate minus its under-20 rate, each weighted by the 2000 U.S. standard population. Because age adjustment is itself such a weighted average, this gives the 20+ age-adjusted rate, apart from rounding. Where SEER suppresses the under-20 rate (breast, prostate, uterus, cervix, pancreas, bladder, which are almost never diagnosed in children) it is taken as 0. New cases are summed in the same way.</dd>
 <dt>Epic Research</dt><dd>Patients with a first cancer diagnosis of the given type (ICD-10-CM C00-C96, with no earlier diagnosis of that type) per 100,000 patients with an in-person visit in the same quarter, from Epic Research's Adult Cancer Incidence data tracker. Only health system departments that contributed data for the whole period are included. Advanced = a metastatic diagnosis, or stage 4, within 3 months of the first diagnosis.</dd>
 </dl></div>
 <div class="ci-sec"><h4>Limitations</h4>
