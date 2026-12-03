@@ -8,8 +8,8 @@ standard/*.csv
 *.html
 *.rmarkdown
 .quarto/
-# large assets kept out of git: county outlines (rebuild with make_county_shapes.R),
-# plotly-geo bundle and inlined fonts (copied from the Youth Well-being folder)
+# large assets kept out of git: county outlines (rebuild with make_county_shapes.R)
+# and inlined fonts (copied from the Youth Well-being folder). plotly-geo.min.js
+# is committed, because the dashboard .qmd stops without it.
 counties_2023.json
-plotly-geo.min.js
 fonts_latin.css
