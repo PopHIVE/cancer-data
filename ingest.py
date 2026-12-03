@@ -510,9 +510,13 @@ def apply_crosswalk(inc: pd.DataFrame, crosswalk: dict, all_fips: pd.DataFrame) 
     For each current geography, the rate is recombined from the legacy counties it contains:
     count = sum(count_l * share_l) and population = sum(count_l / rate_l * 1e5 * share_l),
     where share_l is the crosswalk's percent_of_legacy / 100. A result is suppressed when
-    any contributing legacy value is suppressed. Confidence intervals, trends,
-    late-stage percent and rural/urban cannot be recombined and are left empty, except for
-    a current geography that is the same area as a single legacy one, which keeps every value.
+    any contributing legacy value is suppressed. Late-stage percent is recombined the same
+    way: late = sum(count_l * share_l), staged = sum(count_l / pct_l * 100 * share_l). The
+    trend is the legacy AAPCs averaged with weights count_l * share_l, an approximation;
+    trend and late-stage percent are left empty if any legacy value is missing. Confidence
+    intervals, the trend category and rural/urban cannot be recombined and are left empty,
+    except for a current geography that is the same area as a single legacy one, which
+    keeps every value.
     """
     present = set(inc["geography"])
     legacy_used, new_frames = set(), []
@@ -548,20 +552,35 @@ def apply_crosswalk(inc: pd.DataFrame, crosswalk: dict, all_fips: pd.DataFrame) 
             sub = pd.concat([inc[inc["geography"] == l].assign(_w=w) for l, w, _ in parts])
             sub["_pop"] = sub["avg_annual_count"] / sub["rate"] * 1e5 * sub["_w"]
             sub["_cnt"] = sub["avg_annual_count"] * sub["_w"]
+            # Trend: legacy AAPCs averaged with weights = allocated cases.
+            sub["_wa"] = sub["trend_aapc"] * sub["_cnt"]
+            # Late stage: allocated late cases / allocated staged cases, where staged cases
+            # are implied by late count / late percent (as population is by count / rate).
+            sub["_staged"] = (sub["_cnt"] / (sub["pct_late_stage"] / 100)).where(
+                sub["pct_late_stage"] > 0)
             first = sub.drop_duplicates(GROUP_KEYS).set_index(GROUP_KEYS)
             g = sub.groupby(GROUP_KEYS)
             agg = pd.DataFrame({
                 "_cnt": g["_cnt"].sum(min_count=1),
                 "_pop": g["_pop"].sum(min_count=1),
+                "_wa": g["_wa"].sum(min_count=1),
+                "_staged": g["_staged"].sum(min_count=1),
                 "_sup": g["suppressed_flag"].max(),
                 "_n": g["geography"].nunique(),
+                "_n_tr": g["_wa"].count(),
+                "_n_st": g["_staged"].count(),
             })
             agg["_ok"] = (agg["_sup"] == 0) & (agg["_n"] == len(parts))
             out = first[["cancer_site", "time"]].join(agg).reset_index()
             out["rate"] = (out["_cnt"] / out["_pop"] * 1e5).where(out["_ok"]).round(1)
             out["avg_annual_count"] = out["_cnt"].where(out["_ok"]).round(1)
+            out["trend_aapc"] = (out["_wa"] / out["_cnt"]).where(
+                out["_ok"] & (out["_n_tr"] == len(parts))).round(1)
+            out["pct_late_stage"] = (100 * out["_cnt"] / out["_staged"]).where(
+                out["_ok"] & (out["_n_st"] == len(parts))).round(1)
             out["suppressed_flag"] = (~out["_ok"]).astype(int)
-            out = out.drop(columns=["_cnt", "_pop", "_sup", "_n", "_ok"])
+            out = out.drop(columns=["_cnt", "_pop", "_wa", "_staged", "_sup", "_n",
+                                    "_n_tr", "_n_st", "_ok"])
         out["geography"] = new_geo
         out["geography_name"] = geo_name
         out["geography_crosswalked"] = 1
@@ -813,8 +832,14 @@ def measure_info(inc_notes: list[str], period: str, levels: dict, accessed: int)
             "the crosswalk's percent_of_legacy (town-based for Connecticut, population-based for "
             "Alaska) and the rate is recombined as allocated count / allocated population, where "
             "population is implied by count / rate. This is an approximation of the age-adjusted "
-            "rate. Confidence intervals, trends, late-stage percent and rural/urban are left "
-            "empty for these rows. A result is suppressed if any contributing legacy county is. "
+            "rate. Late-stage percent is recombined the same way, as allocated late-stage "
+            "cases / allocated staged cases, where staged cases are implied by count / percent. "
+            "The 5-year trend (AAPC) is the legacy counties' AAPCs averaged with weights equal to "
+            "their allocated case counts; this is an approximation, since AAPCs do not combine "
+            "exactly. Trend and late-stage percent are left empty if any contributing legacy "
+            "value is missing. Confidence intervals, the trend category (recent_trend) and "
+            "rural/urban are left empty for these rows. A result is suppressed if any "
+            "contributing legacy county is. "
             "The site also lists Bedford City and County, Virginia (51917) as an empty row in "
             "every export while publishing Bedford County, Virginia (51019) directly; 51917 is "
             "dropped.",
