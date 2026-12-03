@@ -28,9 +28,9 @@ execute:
 #   - comparison/seer_incidence.csv              (comparison/fetch_seer.R)
 #   - comparison/epic_research_cancer_rates.csv  (comparison/scrape_epic_research.R)
 #   - State Cancer Profiles county incidence and state screening / risk
-#     factors (https://github.com/PopHIVE/state-cancer-profiles): read from a
-#     sibling checkout ../state-cancer-profiles if there is one, otherwise
-#     downloaded from GitHub
+#     factors: read from this repo's ../state-cancer-profiles folder (run
+#     from wonder/), otherwise downloaded from
+#     https://github.com/PopHIVE/state-cancer-profiles
 #   - counties_2023.json, county outlines (make_county_shapes.R)
 #   - resources/all_fips.csv.gz, FIPS codes and names (copied from PopHIVE/Ingest)
 # Re-run the two comparison scripts to refresh those files.
@@ -542,7 +542,6 @@ window.CAN = (function () {
     var s = String(x);
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
       if (fmt === 'month') return MONTHS[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
-      if (fmt === 'year') return s.slice(0, 4);
       return s.slice(0, 4) + ' Q' + (Math.floor((+s.slice(5, 7) - 1) / 3) + 1);
     }
     return s;
@@ -554,9 +553,7 @@ window.CAN = (function () {
   // line matches when every filter key it carries equals the filter value;
   // keys it lacks match anything. cfg.unitBy = {filterKey: {value: unit}}
   // switches axis title / hover unit with a filter. Panels may set their own
-  // xType, yTitle, unit, decimals and empty-panel text, and a right-hand
-  // axis p.y2 = {yTitle, unit, decimals} for lines with ax: 'y2'. A line's
-  // pf overrides the panel's period format for its hover labels.
+  // xType, yTitle, unit, decimals and empty-panel text.
   // ------------------------------------------------------------------
   function renderLineGrid(root, cfg) {
     unpack(cfg);
@@ -618,9 +615,6 @@ window.CAN = (function () {
             .sort(function (a, b) { return legendOrder.indexOf(a.s) - legendOrder.indexOf(b.s); })
             .forEach(function (l) {
               var stl = styleFor(l.s, order), lab = labels[l.s] || l.s;
-              var onY2 = l.ax === 'y2' && p.y2;
-              var lDec = onY2 && p.y2.decimals !== undefined ? p.y2.decimals : dec;
-              var lUnit = onY2 && p.y2.unit !== undefined ? p.y2.unit : unit;
               var hasCI = cfg.showCI && l.lo && l.hi;
               if (hasCI) {
                 var bx = [], bh = [], bl = [];
@@ -634,11 +628,10 @@ window.CAN = (function () {
                 x: l.x, y: l.y, type: 'scatter', mode: 'lines+markers', name: lab,
                 customdata: l.x.map(function (x, j) {
                   var ci = (hasCI && l.lo[j] !== null && l.hi[j] !== null) ? '<br>95% CI: ' + fmtNum(l.lo[j], dec) + '-' + fmtNum(l.hi[j], dec) : '';
-                  return [periodLabel(x, l.pf || pf), ci + ((l.n && l.n[j]) || '')];
+                  return [periodLabel(x, pf), ci + ((l.n && l.n[j]) || '')];
                 }),
-                yaxis: onY2 ? 'y2' : 'y',
                 line: { color: stl.color, dash: stl.dash || 'solid', width: 2 }, marker: { color: stl.color, size: xt === 'date' ? 4 : 5 },
-                hovertemplate: '<b>' + esc(lab) + '</b><br>%{customdata[0]}: %{y:' + (u.signed ? '+' : '') + ',.' + lDec + 'f}' + esc(lUnit) + '%{customdata[1]}<extra></extra>'
+                hovertemplate: '<b>' + esc(lab) + '</b><br>%{customdata[0]}: %{y:' + (u.signed ? '+' : '') + ',.' + dec + 'f}' + esc(unit) + '%{customdata[1]}<extra></extra>'
               });
             });
           var yaxis = { title: { text: p.yTitle || u.yTitle || '', font: { size: 10 } }, gridcolor: '#e5e5e5',
@@ -647,13 +640,9 @@ window.CAN = (function () {
           var xaxis = { gridcolor: 'white', zeroline: false, title: { text: p.xTitle || cfg.xTitle || '', font: { size: 10 } } };
           if (xt === 'date') { xaxis.type = 'date'; } else { xaxis.type = 'linear'; xaxis.tickformat = 'd'; }
           if (p.xRange) xaxis.range = p.xRange;
-          // Optional right-hand axis for lines with ax: 'y2' (a series on a
-          // different scale); both axes start at zero.
-          var yaxis2 = p.y2 ? { title: { text: p.y2.yTitle || '', font: { size: 10 } }, overlaying: 'y', side: 'right',
-                                showgrid: false, zeroline: false, rangemode: 'tozero' } : undefined;
           Plotly.react(root + '-p-' + i, traces, {
-            margin: { t: 8, b: 35, l: 60, r: p.y2 ? 60 : 12 }, paper_bgcolor: 'white', plot_bgcolor: 'white',
-            font: FONT, hovermode: 'closest', showlegend: false, xaxis: xaxis, yaxis: yaxis, yaxis2: yaxis2,
+            margin: { t: 8, b: 35, l: 60, r: 12 }, paper_bgcolor: 'white', plot_bgcolor: 'white',
+            font: FONT, hovermode: 'closest', showlegend: false, xaxis: xaxis, yaxis: yaxis,
             annotations: traces.length ? [] : [{ text: esc(p.empty || 'No data for this selection'), xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { color: '#767676', size: 12 } }]
           }, PCFG);
         });
