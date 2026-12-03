@@ -4,3 +4,12 @@ __pycache__/
 scraper/.venv/
 # ingest.R writes only the .csv.gz files
 standard/*.csv
+# rendered dashboards and Quarto intermediates (rebuild from the .qmd / .Rmd)
+*.html
+*.rmarkdown
+.quarto/
+# large assets kept out of git: county outlines (rebuild with make_county_shapes.R),
+# plotly-geo bundle and inlined fonts (copied from the Youth Well-being folder)
+counties_2023.json
+plotly-geo.min.js
+fonts_latin.css

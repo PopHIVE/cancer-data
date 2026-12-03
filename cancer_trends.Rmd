@@ -1,0 +1,371 @@
+---
+title: "Cancer Incidence Trends, United States, 2010–2022"
+output:
+  html_document:
+    theme: null
+    highlight: null
+---
+
+```{css, echo = FALSE}
+body { max-width: 1000px; margin: 0 auto; padding: 0 16px; font-family: sans-serif; }
+img { max-width: 100%; height: auto; }
+```
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.width = 9, fig.height = 5.5, dpi = 96, fig.retina = 2, fig.align = "center"
+)
+
+library(dplyr)
+library(tidyr)
+library(forcats)
+library(ggplot2)
+library(ggrepel)
+library(scales)
+
+# Okabe-Ito, readable with color vision deficiency
+okabe <- c(
+  orange = "#E69F00", sky = "#56B4E9", green = "#009E73", yellow = "#F0E442",
+  blue = "#0072B2", vermillion = "#D55E00", purple = "#CC79A7", black = "#000000"
+)
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title = element_text(face = "bold"),
+      plot.title.position = "plot",
+      plot.subtitle = element_text(color = "grey30"),
+      plot.caption = element_text(color = "grey40", hjust = 0, size = 9),
+      plot.caption.position = "plot",
+      strip.text = element_text(face = "bold", hjust = 0),
+      legend.position = "none"
+    )
+)
+
+src_caption <- paste0(
+  "Source: CDC WONDER, U.S. Cancer Statistics incidence (2010–2022). ",
+  "Rates are age-adjusted to the 2000 U.S. standard population.\n",
+  "2020 rates reflect COVID-19 disruptions to cancer diagnosis and reporting."
+)
+year_breaks <- seq(2010, 2022, 2)
+age_cols <- c("0-19" = okabe[["green"]], "20-49" = okabe[["orange"]], "50+" = okabe[["blue"]])
+age_levels <- c("0-19", "20-49", "50+")
+```
+
+```{r data}
+raw <- vroom::vroom(
+  "standard/data_state.csv.gz",
+  col_types = vroom::cols(geography = "c", cancer_site_code = "c"),
+  show_col_types = FALSE, progress = FALSE
+)
+
+d <- raw %>%
+  mutate(year = as.integer(format(time, "%Y"))) %>%
+  select(
+    geography, year, cancer_site, cancer_site_code, age, sex, race, ethnicity,
+    cases = cancer_incidence_cases,
+    rate = cancer_incidence_age_adj_rate,
+    lcl = cancer_incidence_age_adj_rate_lcl,
+    ucl = cancer_incidence_age_adj_rate_ucl
+  )
+
+# One row per site x year for a single demographic slice
+overall <- function(df, keep = character(0)) {
+  dims <- setdiff(c("age", "sex", "race", "ethnicity"), keep)
+  df %>% filter(if_all(all_of(dims), ~ .x == "Overall"))
+}
+
+national <- d %>% filter(geography == "00")
+
+# Common, non-overlapping sites (leaves of the USCS site hierarchy or
+# standard groupings), with reader-facing labels
+sites <- c(
+  "26000-Female" = "Female breast",
+  "28010"        = "Prostate",
+  "22030"        = "Lung and bronchus",
+  "21041-21052"  = "Colon and rectum",
+  "25010"        = "Melanoma of the skin",
+  "29010"        = "Urinary bladder",
+  "33041-33042"  = "Non-Hodgkin lymphoma",
+  "29020"        = "Kidney and renal pelvis",
+  "27020"        = "Corpus uteri",
+  "21100"        = "Pancreas",
+  "35011-35043"  = "Leukemias",
+  "32010"        = "Thyroid",
+  "21071-21072"  = "Liver and bile duct",
+  "20010-20100"  = "Oral cavity and pharynx"
+)
+
+# Direct-label helper: one label per series at its last year
+last_point <- function(df, group) {
+  df %>% group_by({{ group }}) %>% filter(year == max(year)) %>% ungroup()
+}
+```
+
+```{r all-sites, fig.width = 10, fig.height = 4.5}
+all_nat <- national %>% overall() %>% filter(cancer_site_code == "0")
+
+age_all <- national %>%
+  overall(keep = "age") %>%
+  filter(cancer_site_code == "0", age != "Overall") %>%
+  mutate(
+    age = factor(age, levels = age_levels),
+    age_label = fct_relabel(age, ~ paste("Ages", .x))
+  )
+
+ggplot(age_all, aes(year, rate, color = age)) +
+  geom_line(linewidth = 1) +
+  geom_point(aes(shape = age), size = 2) +
+  facet_wrap(~age_label, ncol = 3, scales = "free_y") +
+  scale_color_manual(values = age_cols) +
+  scale_x_continuous(breaks = c(2010, 2014, 2018, 2022)) +
+  scale_y_continuous(
+    limits = c(0, NA), expand = expansion(mult = c(0, 0.05)), labels = label_comma()
+  ) +
+  labs(
+    title = "Incidence of all invasive cancers by age, United States",
+    subtitle = "New cases per 100,000 people",
+    x = NULL, y = "Cases per 100,000",
+    caption = paste0(
+      src_caption,
+      "\nWithin each age band, rates are age-adjusted across five-year groups. ",
+      "Y axes differ across panels and start at zero."
+    )
+  ) +
+  theme(panel.spacing = unit(1.5, "lines"))
+```
+
+```{r site-levels, fig.width = 13, fig.height = 6}
+site_age_2022 <- national %>%
+  overall(keep = "age") %>%
+  filter(
+    year == 2022, age != "Overall", cancer_site_code %in% names(sites), !is.na(rate)
+  ) %>%
+  mutate(
+    site = unname(sites[cancer_site_code]),
+    age = factor(age, levels = age_levels),
+    age_label = fct_relabel(age, ~ paste("Ages", .x)),
+    # sort sites separately within each age panel
+    site_in_age = fct_reorder(paste(site, age, sep = "___"), rate)
+  )
+
+ggplot(site_age_2022, aes(rate, site_in_age)) +
+  geom_col(aes(fill = age), width = 0.7) +
+  geom_text(aes(label = number(rate, accuracy = 0.1)), hjust = -0.15, size = 3.3, color = "grey20") +
+  facet_wrap(~age_label, ncol = 3, scales = "free") +
+  scale_fill_manual(values = age_cols) +
+  scale_y_discrete(labels = function(x) sub("___.*$", "", x)) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    title = "Incidence by cancer site and age, United States, 2022",
+    subtitle = "New cases per 100,000 people",
+    x = "Cases per 100,000", y = NULL,
+    caption = paste0(
+      src_caption,
+      "\nFemale breast, corpus uteri: rate among females. Prostate: rate among males. ",
+      "Corpus uteri, ages 0-19: suppressed (fewer than 16 cases).",
+      "\nWithin each age band, rates are age-adjusted across five-year groups. X axes differ across panels."
+    )
+  ) +
+  theme(panel.grid.major.y = element_blank(), panel.spacing = unit(1.5, "lines"))
+```
+
+```{r age}
+age_nat <- national %>%
+  overall(keep = "age") %>%
+  filter(cancer_site_code == "0", age != "Overall") %>%
+  mutate(age = fct_relevel(age, "0-19", "20-49", "50+")) %>%
+  group_by(age) %>%
+  mutate(pct_change = 100 * (rate / rate[year == 2010] - 1)) %>%
+  ungroup()
+
+ggplot(age_nat, aes(year, pct_change, color = age)) +
+  geom_hline(yintercept = 0, color = "grey50") +
+  geom_line(linewidth = 1) +
+  geom_point(aes(shape = age), size = 2) +
+  geom_text(
+    data = last_point(age_nat, age),
+    aes(label = paste0("Ages ", age)), hjust = 0, nudge_x = 0.3, fontface = "bold"
+  ) +
+  scale_color_manual(values = age_cols) +
+  scale_x_continuous(breaks = year_breaks, expand = expansion(mult = c(0.02, 0.15))) +
+  scale_y_continuous(labels = label_percent(scale = 1, style_positive = "plus")) +
+  labs(
+    title = "Change in incidence of all invasive cancers since 2010, by age",
+    subtitle = "Percent change in rate relative to 2010",
+    x = NULL, y = "Change since 2010",
+    caption = paste0(src_caption, " Within each age band, rates are age-adjusted across five-year groups.")
+  )
+```
+
+```{r age-sites, fig.height = 7.5}
+age_site <- national %>%
+  overall(keep = "age") %>%
+  filter(cancer_site_code %in% names(sites), age %in% c("20-49", "50+")) %>%
+  mutate(site = unname(sites[cancer_site_code])) %>%
+  filter(!is.na(rate)) %>%
+  group_by(site, age) %>%
+  mutate(pct_change = 100 * (rate / rate[year == 2010] - 1)) %>%
+  ungroup()
+
+age_site_order <- age_site %>%
+  filter(year == 2022, age == "20-49") %>%
+  arrange(desc(pct_change)) %>%
+  pull(site)
+
+age_site <- age_site %>% mutate(site = factor(site, levels = age_site_order))
+
+ggplot(age_site, aes(year, pct_change, color = age)) +
+  geom_hline(yintercept = 0, color = "grey50") +
+  geom_line(linewidth = 0.9) +
+  geom_point(aes(shape = age), size = 1.3) +
+  facet_wrap(~site, ncol = 4) +
+  scale_color_manual(values = age_cols, name = NULL, labels = c("Ages 20-49", "Ages 50+")) +
+  scale_shape_discrete(name = NULL, labels = c("Ages 20-49", "Ages 50+")) +
+  scale_x_continuous(breaks = c(2010, 2016, 2022)) +
+  scale_y_continuous(labels = label_percent(scale = 1, style_positive = "plus")) +
+  labs(
+    title = "Change in incidence since 2010, adults under 50 vs. 50 and older",
+    subtitle = "Percent change in rate relative to 2010; panels sorted by change among ages 20-49",
+    x = NULL, y = "Change since 2010",
+    caption = paste0(src_caption, "\nAll panels share the same y axis.")
+  ) +
+  theme(legend.position = "top", legend.justification = "left", panel.spacing = unit(1, "lines"))
+```
+
+```{r sex}
+sex_nat <- national %>%
+  overall(keep = "sex") %>%
+  filter(cancer_site_code == "0", sex != "Overall")
+
+ggplot(sex_nat, aes(year, rate, color = sex)) +
+  geom_ribbon(aes(ymin = lcl, ymax = ucl, fill = sex), alpha = 0.2, color = NA) +
+  geom_line(linewidth = 1) +
+  geom_point(aes(shape = sex), size = 2) +
+  geom_text(
+    data = last_point(sex_nat, sex),
+    aes(label = sex), hjust = 0, nudge_x = 0.3, fontface = "bold"
+  ) +
+  scale_color_manual(values = c(Female = okabe[["vermillion"]], Male = okabe[["blue"]])) +
+  scale_fill_manual(values = c(Female = okabe[["vermillion"]], Male = okabe[["blue"]])) +
+  scale_x_continuous(breaks = year_breaks, expand = expansion(mult = c(0.02, 0.1))) +
+  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    title = "Incidence of all invasive cancers by sex, United States",
+    subtitle = "New cases per 100,000 people, age-adjusted",
+    x = NULL, y = "Cases per 100,000",
+    caption = src_caption
+  )
+```
+
+```{r race-ethnicity, fig.width = 10}
+re_nat <- bind_rows(
+  national %>%
+    overall(keep = "race") %>%
+    filter(cancer_site_code == "0", race != "Overall") %>%
+    transmute(year, rate, panel = "Race", group = race),
+  national %>%
+    overall(keep = "ethnicity") %>%
+    filter(cancer_site_code == "0", ethnicity != "Overall") %>%
+    transmute(year, rate, panel = "Hispanic ethnicity", group = ethnicity)
+) %>%
+  mutate(
+    panel = fct_relevel(panel, "Race"),
+    group = recode(
+      group,
+      "American Indian or Alaska Native" = "American Indian/\nAlaska Native",
+      "Asian or Pacific Islander" = "Asian/Pacific\nIslander",
+      "Black or African American" = "Black"
+    )
+  )
+
+re_cols <- c(
+  "White" = okabe[["blue"]], "Black" = okabe[["vermillion"]],
+  "American Indian/\nAlaska Native" = okabe[["green"]],
+  "Asian/Pacific\nIslander" = okabe[["purple"]],
+  "Not Hispanic" = okabe[["black"]], "Hispanic" = okabe[["orange"]]
+)
+
+ggplot(re_nat, aes(year, rate, color = group)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.6) +
+  geom_text_repel(
+    data = last_point(re_nat, group),
+    aes(label = group), hjust = 0, nudge_x = 0.5, direction = "y",
+    segment.color = "grey70", size = 3.4, fontface = "bold", lineheight = 0.9,
+    min.segment.length = 0, xlim = c(2022.3, NA)
+  ) +
+  facet_wrap(~panel) +
+  scale_color_manual(values = re_cols) +
+  scale_x_continuous(breaks = c(2010, 2014, 2018, 2022), expand = expansion(mult = c(0.02, 0.45))) +
+  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+  coord_cartesian(clip = "off") +
+  labs(
+    title = "Incidence of all invasive cancers by race and Hispanic ethnicity, United States",
+    subtitle = "New cases per 100,000 people, age-adjusted",
+    x = NULL, y = "Cases per 100,000",
+    caption = paste0(src_caption, "\nRace groups include people of any ethnicity. Both panels share the same y axis.")
+  ) +
+  theme(panel.spacing = unit(2, "lines"))
+```
+
+```{r states, fig.height = 10, fig.width = 8}
+state_names <- c(
+  "01" = "Alabama", "02" = "Alaska", "04" = "Arizona", "05" = "Arkansas",
+  "06" = "California", "08" = "Colorado", "09" = "Connecticut", "10" = "Delaware",
+  "11" = "District of Columbia", "12" = "Florida", "13" = "Georgia", "15" = "Hawaii",
+  "16" = "Idaho", "17" = "Illinois", "18" = "Indiana", "19" = "Iowa",
+  "20" = "Kansas", "21" = "Kentucky", "22" = "Louisiana", "23" = "Maine",
+  "24" = "Maryland", "25" = "Massachusetts", "26" = "Michigan", "27" = "Minnesota",
+  "28" = "Mississippi", "29" = "Missouri", "30" = "Montana", "31" = "Nebraska",
+  "32" = "Nevada", "33" = "New Hampshire", "34" = "New Jersey", "35" = "New Mexico",
+  "36" = "New York", "37" = "North Carolina", "38" = "North Dakota", "39" = "Ohio",
+  "40" = "Oklahoma", "41" = "Oregon", "42" = "Pennsylvania", "44" = "Rhode Island",
+  "45" = "South Carolina", "46" = "South Dakota", "47" = "Tennessee", "48" = "Texas",
+  "49" = "Utah", "50" = "Vermont", "51" = "Virginia", "53" = "Washington",
+  "54" = "West Virginia", "55" = "Wisconsin", "56" = "Wyoming"
+)
+
+state_rates <- d %>%
+  filter(geography != "00", cancer_site_code == "0", year %in% c(2010, 2022)) %>%
+  overall() %>%
+  mutate(state = unname(state_names[geography]), year = factor(year))
+
+state_order <- state_rates %>%
+  filter(year == "2022") %>%
+  arrange(rate) %>%
+  pull(state)
+
+state_rates <- state_rates %>% mutate(state = factor(state, levels = state_order))
+state_wide <- state_rates %>%
+  select(state, year, rate) %>%
+  pivot_wider(names_from = year, values_from = rate, names_prefix = "y")
+
+us_2022 <- all_nat$rate[all_nat$year == 2022]
+
+ggplot(state_rates, aes(rate, state)) +
+  geom_vline(xintercept = us_2022, color = "grey60", linetype = "dashed") +
+  geom_segment(data = state_wide, aes(x = y2010, xend = y2022, y = state, yend = state),
+               color = "grey75", linewidth = 0.8) +
+  geom_point(aes(color = year, shape = year), fill = "white", size = 2.4, stroke = 1) +
+  annotate(
+    "text", x = us_2022, y = length(state_order) + 1.2,
+    label = "U.S. 2022", color = "grey40", size = 3.3
+  ) +
+  scale_color_manual(values = c("2010" = "grey55", "2022" = okabe[["blue"]]), name = NULL) +
+  scale_shape_manual(values = c("2010" = 21, "2022" = 16), name = NULL) +
+  coord_cartesian(clip = "off") +
+  labs(
+    title = "Incidence of all invasive cancers by state, 2010 and 2022",
+    subtitle = "New cases per 100,000 people, age-adjusted; states sorted by 2022 rate",
+    x = "Cases per 100,000", y = NULL,
+    caption = src_caption
+  ) +
+  theme(
+    legend.position = "top", legend.justification = "left",
+    panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 9),
+    plot.margin = margin(15, 10, 5, 5)
+  )
+```
