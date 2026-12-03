@@ -1844,20 +1844,16 @@ for (G in groups) {
 
 #### Incidence trends by source
 
-<p class="ph-chart-sub">CDC WONDER and SEER (left axis): new cases per 100,000 people per year, plotted at mid-year. Epic Research (right axis): new diagnoses per 100,000 patients per quarter. The two axes are on different scales, so compare trends, not levels. Each line names its own age band.</p>
+<p class="ph-chart-sub">Left: CDC WONDER and SEER, new cases per 100,000 people per year. Right: Epic Research, new diagnoses per 100,000 patients per quarter. Each line names its own age band.</p>
 
 ```{r cmp-trend}
 #| results: asis
-# Registry years go on the same date axis as Epic's quarters, at mid-year.
 cmp_lines <- c(
-  lapply(grid_lines(mutate(cmp_pop, p = "all", x = paste0(year, "-07-01")),
-                    "p", c("site", "agegrp"), "series", "x", "value", extra = c(a = "n")),
-         function(l) { l$pf <- "year"; l }),
-  lapply(grid_lines(mutate(cmp_epic, p = "all"), "p", c("site", "agegrp", "em"), "series", "x", "value"),
-         function(l) { l$ax <- "y2"; l })
+  grid_lines(cmp_pop, "p", c("site", "agegrp"), "series", "year", "value", extra = c(a = "n")),
+  grid_lines(cmp_epic, "p", c("site", "agegrp", "em"), "series", "x", "value")
 )
 emit_can("CAN_CMP", list(
-  cols = 1, panelHeight = 440,
+  cols = 2, panelHeight = 400,
   noteFields = list(list(key = "a", label = "New cases")),
   filters = list(
     list(key = "site", label = "Cancer site", options = site_opts, default = ALL),
@@ -1868,11 +1864,12 @@ emit_can("CAN_CMP", list(
   ),
   seriesOrder = ser_order, seriesStyle = ser_style,
   panels = list(
-    list(id = "all", title = "CDC WONDER, SEER and Epic Research",
-         sub = "Epic Research tracks adults only, for all cancers and breast, cervical, colorectal, lung and prostate cancer",
-         yTitle = "Registries: cases per 100,000 people per year", unit = " per 100,000", decimals = 1, xType = "date",
-         y2 = list(yTitle = "Epic: diagnoses per 100,000 patients per quarter", unit = " per 100,000 patients", decimals = 1),
-         empty = "No data for this selection")
+    list(id = "pop", title = "Population-based registries", sub = "New cases per 100,000 people per year, age-adjusted",
+         yTitle = "Cases per 100,000 people", unit = " per 100,000", decimals = 1, xRange = c(first_year - 0.5, seer_max + 0.5),
+         empty = "No data for this selection"),
+    list(id = "epic", title = "Epic Research (Epic Cosmos)", sub = "New diagnoses per 100,000 patients per quarter",
+         yTitle = "Per 100,000 patients", unit = " per 100,000 patients", decimals = 1, xType = "date",
+         empty = "Epic Research tracks adults only, for all cancers and breast, cervical, colorectal, lung and prostate cancer")
   ),
   lines = cmp_lines
 ))
@@ -1883,8 +1880,8 @@ emit_can("CAN_CMP", list(
 <script>CAN.renderLineGrid('can-cmp', window.CAN_CMP);</script>
 <details class="chart-info">
 <summary>About this chart</summary>
-<p>This chart puts the three sources on one time axis. The registries use the left axis and Epic Research the right axis; both axes start at zero but have different scales, so the height of an Epic line cannot be compared with the height of a registry line. CDC WONDER (U.S. Cancer Statistics) and SEER should agree closely, because both are population-based cancer registries and SEER is part of U.S. Cancer Statistics; small gaps come from SEER covering only some areas. Epic Research is on its own scale because it counts patients who visited a health system, not everyone in an area, and it reports each quarter instead of each year. Its data start in late 2021, so it extends the registry trends to the present rather than overlapping them.</p>
-<p>Use <strong>Age group</strong> to compare younger or older people; the age bands differ between sources, and each line names its own. <strong>Epic measure</strong> switches the Epic lines between all new cancer diagnoses and cancers that were already advanced when first diagnosed.</p>
+<p>This chart puts the three sources side by side. CDC WONDER (U.S. Cancer Statistics) and SEER should agree closely, because both are population-based cancer registries and SEER is part of U.S. Cancer Statistics; small gaps come from SEER covering only some areas. Epic Research is on its own scale because it counts patients who visited a health system, not everyone in an area, and it reports each quarter instead of each year. Its data start in late 2021, so it extends the registry trends to the present rather than overlapping them.</p>
+<p>Use <strong>Age group</strong> to compare younger or older people; the age bands differ between sources, and each line names its own. <strong>Epic measure</strong> switches the Epic panel between all new cancer diagnoses and cancers that were already advanced when first diagnosed.</p>
 <div class="ci-sec"><h4>Definitions</h4><dl>
 <dt>CDC WONDER / USCS</dt><dd>New invasive cancers per 100,000 people, age-adjusted to the 2000 U.S. standard population. National data, the same as on the other tabs.</dd>
 <dt>SEER</dt><dd>NCI's Surveillance, Epidemiology, and End Results Program, from SEER*Explorer's "Recent Trends" for SEER incidence: observed (not delay-adjusted) rates per 100,000, age-adjusted to the 2000 U.S. standard population, all races and stages. Sex-specific sites use the female (breast, corpus and uterus NOS, cervix) or male (prostate) population. SEER's colon and rectum includes the appendix, and its uterine site includes uterus NOS.</dd>
